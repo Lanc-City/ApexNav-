@@ -28,23 +28,6 @@ jobs:
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Unit tests
         run: ./gradlew --no-daemon :core:jvmTest
-      - name: Windy webcam photos check
-        continue-on-error: true
-        timeout-minutes: 3
-        run: |
-          python3 - <<'PY'
-          import json, re, urllib.request
-          ua = {"User-Agent": "ApexNav (https://github.com/Lanc-City/ApexNav-6.0)"}
-          def get(url, h={}):
-              r = urllib.request.urlopen(urllib.request.Request(url, headers={**ua, **h}), timeout=40)
-              return r.status, r.headers, r.read()
-          key = re.search(r'const val VALUE = "([^"]*)"', open("shared/src/commonMain/kotlin/com/example/apexnav/LiveCamStore.kt").read()).group(1)
-          code, _, body = get("https://api.windy.com/webcams/api/v3/webcams?nearby=39.0968,-120.0324,60&limit=50&include=images,location,urls", {"x-windy-api-key": key})
-          w = json.loads(body)
-          print("Windy", code, w.get("total"), len(w.get("webcams", [])))
-          print("  sample", json.dumps(w["webcams"][0])[:700])
-          PY
-
       - name: Live roundabout check
         continue-on-error: true
         timeout-minutes: 4
