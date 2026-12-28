@@ -26,7 +26,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "RazorNav"
+rootProject.name = "ApexNav"
 
 include(":core")
 include(":shared")

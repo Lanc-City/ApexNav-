@@ -5,19 +5,19 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val razornavVersion = (project.findProperty("appVersionName") as String?) ?: "0.8.14"
-val razornavCode = razornavVersion.split(".").map { it.toIntOrNull() ?: 0 }.let { (it.getOrElse(0) { 0 } * 10000) + (it.getOrElse(1) { 0 } * 100) + it.getOrElse(2) { 0 } }
+val apexNavVersion = (project.findProperty("appVersionName") as String?) ?: "0.8.14"
+val apexNavCode = apexNavVersion.split(".").map { it.toIntOrNull() ?: 0 }.let { (it.getOrElse(0) { 0 } * 10000) + (it.getOrElse(1) { 0 } * 100) + it.getOrElse(2) { 0 } }
 
 android {
-    namespace = "com.example.razornav"
+    namespace = "com.example.apexnav"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.example.razornav"
+        applicationId = "com.example.apexnav"
         minSdk = 26
         targetSdk = 35
-        versionCode = razornavCode
-        versionName = razornavVersion
+        versionCode = apexNavCode
+        versionName = apexNavVersion
         vectorDrawables { useSupportLibrary = true }
     }
 
