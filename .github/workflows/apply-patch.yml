@@ -22,11 +22,11 @@ jobs:
           subprocess.run(['git', 'rm', '-q', '-f', '.github/workflows/apply-patch.yml', 'p1.b64', 'p2.b64', 'p3.b64', 'p4.b64'], check=True)
           msg = """Rebrand the app to LancNav and remove Webcam features
 
-Update the app identity to LancNav and remove scenic webcam features from the app and docs.
+          Update the app identity to LancNav and remove scenic webcam features from the app and docs.
 
-🤖 Generated with Freebuff
-Co-Authored-By: Freebuff <noreply@freebuff.com>
-"""
+          🤖 Generated with Freebuff
+          Co-Authored-By: Freebuff <noreply@freebuff.com>
+          """
           subprocess.run(['git', 'commit', '-F', '-'], input=msg, text=True, check=True)
           subprocess.run(['git', 'push', 'origin', 'HEAD:refs/heads/freebuff/894805bdcbed0e5799fcac76'], check=True)
           PY
