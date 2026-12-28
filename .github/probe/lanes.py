@@ -1,14 +1,14 @@
-# Prints the lanes OSRM gives on the way into each roundabout of a few UK drives, with how far
+# Prints the lanes OSRM gives on the way into each roundabout of a few drives, with how far
 # before the roundabout each one sits, so the lane guidance can be checked against real data.
 import json, math, urllib.request
 
 UA = {"User-Agent": "KiteMaps-iOS-probe/0.1 (+https://github.com/matteofx1/kite-maps)"}
 
 drives = [
-    ("M271 to Redbridge roundabout, 1st exit A33", (50.9890, -1.4970), (50.9077, -1.4136)),
-    ("M271 to Redbridge roundabout, to Totton", (50.9890, -1.4970), (50.9190, -1.4900)),
-    ("Park Gate to Southampton", (50.8655, -1.2800), (50.9090, -1.4040)),
-    ("Whiteley to Portsmouth", (50.8850, -1.2440), (50.8000, -1.0900)),
+    ("I-95 to George Washington Bridge, upper level", (40.8500, -73.9600), (40.8500, -73.9500)),
+    ("I-95 to I-80 at Fort Lee", (40.8500, -73.9700), (40.8300, -74.0000)),
+    ("US 101 to I-280, San Francisco", (37.7700, -122.4100), (37.7500, -122.4000)),
+    ("I-405 to I-10, Los Angeles", (34.0600, -118.4400), (34.0200, -118.2700)),
 ]
 
 def dist(a, b):

@@ -1,4 +1,4 @@
-# Dumps what OSRM and Overpass say about the roundabouts on a few UK drives, so the
+# Dumps what OSRM and Overpass say about the roundabouts on a few drives, so the
 # roundabout picture can be checked against real data. Run by the build workflow.
 import base64, gzip, json, urllib.request, urllib.parse
 
@@ -10,12 +10,12 @@ def get(url, data=None):
         return json.load(r)
 
 drives = [
-    ("Park Gate to Portsmouth", (50.8655, -1.2800), (50.8000, -1.0900)),
-    ("Park Gate to Southampton", (50.8655, -1.2800), (50.9090, -1.4040)),
-    ("Fareham to Park Gate", (50.8520, -1.1790), (50.8655, -1.2800)),
-    ("Whiteley to Southampton", (50.8850, -1.2440), (50.9090, -1.4040)),
-    ("Whiteley to Portsmouth", (50.8850, -1.2440), (50.8000, -1.0900)),
-    ("Swindon Magic Roundabout", (51.5640, -1.7700), (51.5600, -1.7790)),
+    ("US 50 to I-66, Arlington", (38.8700, -77.1000), (38.8800, -77.1100)),
+    ("I-95 to I-395, Washington", (38.8800, -77.0200), (38.8700, -77.0100)),
+    ("I-35 to US 290, Austin", (30.2700, -97.7300), (30.2800, -97.7200)),
+    ("I-75 to I-85, Atlanta", (33.7700, -84.3900), (33.7600, -84.3700)),
+    ("I-25 to I-70, Denver", (39.7500, -105.0000), (39.7400, -104.9800)),
+    ("US 101 to I-80, San Francisco", (37.7700, -122.4000), (37.7800, -122.3900)),
 ]
 spots = []
 raw = {"osrm": {}, "overpass": None}

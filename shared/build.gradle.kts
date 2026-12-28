@@ -17,7 +17,7 @@ kotlin {
     }
 
     (this as ExtensionAware).extensions.configure<com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget>("android") {
-        namespace = "com.example.razornav.shared"
+        namespace = "com.example.apexnav.shared"
         compileSdk = 37
         minSdk = 26
         androidResources { enable = true }
@@ -55,6 +55,6 @@ kotlin {
 
 compose.resources {
     publicResClass = false
-    packageOfResClass = "com.example.razornav.resources"
+    packageOfResClass = "com.example.apexnav.resources"
     generateResClass = always
 }
