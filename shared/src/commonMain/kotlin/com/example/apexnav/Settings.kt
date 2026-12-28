@@ -98,10 +98,6 @@ object AppSettings {
     /** The drive in progress, kept so it can be offered again if the app closes halfway. */
     var trip: SavedTrip? by Pref("trip", { p -> p.getString("trip")?.let { SavedTrip.decode(it) } },
         { e, v -> if (v == null) e.remove("trip") else e.putString("trip", v.encode()) })
-    /** Scenic webcams (GitHub #15): webcam dots on the map, and the webcams along a route before you go. */
-    var liveCams by bool("liveCams", true)
-    /** The row of webcam photos along the route, before pressing Go. */
-    var liveCamsOnRoute by bool("liveCamsOnRoute", true)
     /** Keep finished trips in "My drives" (on the phone only). */
     var driveLog by bool("driveLog", true)
     /** Which issue of the map's tiles the offline downloads hold ("" with none), and the downloads' ids. */
@@ -135,9 +131,6 @@ object AppSettings {
     /** Ask about Waze once: not to someone who chose no Google, since Waze is Google's. */
     val needsWazeChoice: Boolean get() = !wazeAsked && !noGoogle
     val wazePolice: Boolean get() = Waze.shares.contains(WazeAlert.Kind.POLICE)
-
-    /** Webcam dots on the map: Windy's webcams when ApexNav has a key. */
-    val showsWebcams: Boolean get() = liveCams && WindyKey.present
 
     fun wants(k: WazeAlert.Kind) = wazeOn && wazeKinds.contains(k)
 

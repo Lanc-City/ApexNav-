@@ -149,7 +149,7 @@ fun WelcomeScreen() {
         ) {
             ApexNavBadge(Modifier.size(72.dp), cornerRadius = 20.dp)
             Text(
-                "Welcome to ApexNav",
+                "Welcome to LancNav",
                 fontSize = 32.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = primaryText,
@@ -184,7 +184,7 @@ fun WelcomeScreen() {
             ) { openOnly = true }
         }
         Text(
-            "You can change this any time in Settings. Next, ApexNav asks to use your location, so it can show where you are and guide you.",
+            "You can change this any time in Settings. Next, LancNav asks to use your location, so it can show where you are and guide you.",
             fontSize = KType.footnote,
             color = secondaryText,
             textAlign = TextAlign.Center,
@@ -217,7 +217,7 @@ fun WazeIntroScreen() {
                 else "Live road closures from Waze, on the map and as warnings while you drive.", fontSize = 20.sp, color = secondaryText)
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            IntroOption("Turn on road alerts", "ApexNav asks Waze anonymously about the area you're looking at and your route. Reports ApexNav sees are kept only on this phone.",
+            IntroOption("Turn on road alerts", "LancNav asks Waze anonymously about the area you're looking at and your route. Reports LancNav sees are kept only on this phone.",
                 Icons.Filled.NotificationsActive, on) { on = true }
             IntroOption("Not now", "Nothing is sent to Waze.", Icons.Outlined.NotificationsOff, !on) { on = false }
         }

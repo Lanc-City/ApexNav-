@@ -166,7 +166,7 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
                         Icon(Icons.AutoMirrored.Filled.VolumeOff, null, tint = Vela.closed, modifier = Modifier.size(30.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("No voice on this phone", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText)
-                            Text("ApexNav can't speak until a text-to-speech engine is installed. Tap to open the phone's voice settings.",
+                            Text("LancNav can't speak until a text-to-speech engine is installed. Tap to open the phone's voice settings.",
                                 fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), lineHeight = 19.sp)
                         }
                     }

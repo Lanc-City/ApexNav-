@@ -70,7 +70,7 @@ object Overpass {
     )
 
     private val client = Http.client(45)
-    private const val UA = "ApexNav-Android (https://github.com/Lanc-City/ApexNav-6.0)"
+    private const val UA = "LancNav-Android/1.0 (https://github.com/Lanc-City/ApexNav-)"
 
     /** A mapped road with a posted limit (OSM `maxspeed`), in km/h, and its shape. */
     data class LimitWay(val id: Long = 0, val kmh: Double?, val line: List<LatLng>)

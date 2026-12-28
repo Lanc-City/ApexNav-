@@ -29,9 +29,9 @@ fun OnCarScreen(model: AppModel) {
     Column(Modifier.fillMaxSize().background(Vela.ground(dark)).systemBarsPadding().padding(28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(Icons.Filled.DirectionsCar, null, Modifier.size(72.dp), tint = Vela.accent(dark))
-        Text("ApexNav is on your car's screen", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, textAlign = TextAlign.Center)
+        Text("LancNav is on your car's screen", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, textAlign = TextAlign.Center)
         val nav = model.nav
-        Text(if (nav != null && !nav.arrived) "Driving to ${nav.destination.name}" else "Pick where to go on the car's screen. Unplug to use ApexNav here again.",
+        Text(if (nav != null && !nav.arrived) "Driving to ${nav.destination.name}" else "Pick where to go on the car's screen. Unplug to use LancNav here again.",
             fontSize = KType.body, color = secondaryText, textAlign = TextAlign.Center)
         if (nav != null) PillButton("End trip", Icons.Filled.Close, modifier = Modifier.padding(top = 10.dp)) { model.endNavigation() }
     }

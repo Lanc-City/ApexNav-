@@ -242,17 +242,17 @@ class ApexNavMap(private val model: AppModel) {
         m.style = st
         styleReady = true
         styledDriving = null; styledNavigating = null
-        railBox = null; liveCamBox = null
-        trafficDimmed = null; lastResultsKey = ""; lastRouteKey = ""; lastMineKey = ""; lastPuckKey = ""; lastHeadKey = ""; lastNextRoadKey = ""; lastRoadNameKey = ""; lastCameraKey = ""; lastSignalsKey = ""; lastCrossingsKey = ""; lastWazeKey = ""; lastLiveKey = ""; lastMeKey = ""
+        railBox = null
+        trafficDimmed = null; lastResultsKey = ""; lastRouteKey = ""; lastMineKey = ""; lastPuckKey = ""; lastHeadKey = ""; lastNextRoadKey = ""; lastRoadNameKey = ""; lastCameraKey = ""; lastSignalsKey = ""; lastCrossingsKey = ""; lastWazeKey = ""; lastMeKey = ""
         LocationService.last?.let { pushFix(it) }
         render()
-        loadCameras(m); loadWazeCameras(m); loadWaze(m); loadLiveCams(m)
+        loadCameras(m); loadWazeCameras(m); loadWaze(m)
     }
 
     /** The camera stopped moving: fetch what the new view needs and redraw. */
     fun cameraIdle() {
         val m = map ?: return
-        loadCameras(m); loadWazeCameras(m); loadSurveillance(m); loadWaze(m); loadLiveCams(m); render(); loadRail(m); noteHeading(m)
+        loadCameras(m); loadWazeCameras(m); loadSurveillance(m); loadWaze(m); render(); loadRail(m); noteHeading(m)
         model.checkSearchHere()
     }
 
@@ -498,15 +498,6 @@ class ApexNavMap(private val model: AppModel) {
             iconImage("level-crossing"), iconAllowOverlap(true), iconIgnorePlacement(true),
             iconSize(interpolate(linear(), zoom(), stop(13, 0.7f), stop(17, 1.0f)))).apply { minZoom = 13f })
 
-        // Live webcam photos, under the speed cameras: Windy webcams from zoom 6 (a region).
-        // Zoomed out over a busy area they join into numbered blue bubbles, like the speed cameras (Matteo, 2026-11-13).
-        grouped("vela-livecams")
-        style.addLayer(SymbolLayer("vela-livecams", "vela-livecams").withProperties(
-            iconImage(get("icon")), iconAllowOverlap(false), iconPadding(2f), iconAnchor(Property.ICON_ANCHOR_BOTTOM),
-            iconSize(interpolate(linear(), zoom(), stop(6, 0.6f), stop(9, 0.7f), stop(13, 0.9f), stop(16, 1.0f))))
-            .apply { minZoom = LiveCams.WEBCAM_MIN_ZOOM.toFloat(); setFilter(not(has("point_count"))) })
-        groupBubbles(style, "vela-livecams", 0x3B82F6, LiveCams.WEBCAM_MIN_ZOOM.toFloat())
-
         // Zoomed out over a busy city, cameras close together join into one bubble with a number.
         grouped("vela-cameras")
         val big = eq(get("big"), literal(1))
@@ -717,7 +708,6 @@ class ApexNavMap(private val model: AppModel) {
         renderRoutes(style)
         renderPuck(style)
         renderCameras(style)
-        renderLiveCams(m, style)
         renderSignals(style)
         renderCrossings(style)
         renderRoadName(style)
@@ -1404,44 +1394,6 @@ class ApexNavMap(private val model: AppModel) {
 
     private suspend fun MapHandle.at(b: FloatArray, vararg layers: String) = queryRenderedFeatures(b[0], b[1], b[2], b[3], *layers)
 
-    private var lastLiveKey = ""
-    /** The box the drawn webcam dots cover, so panning inside it redraws nothing. */
-    private var liveCamBox: Box? = null
-
-    /** Webcam dots for what's on screen (plus a margin), never while driving. */
-    private fun renderLiveCams(m: MapHandle, style: Style) {
-        val s = model.settings
-        // Webcams only from a region's zoom.
-        val zoom = m.cameraPosition.zoom
-        val on = model.nav == null && s.showsWebcams && zoom >= LiveCams.WEBCAM_MIN_ZOOM
-        val b = m.visibleBounds ?: return
-        val dLat = (b.latitudeNorth - b.latitudeSouth) * 0.5
-        val dLng = (b.longitudeEast - b.longitudeWest) * 0.5
-        val inside = liveCamBox?.let { b.latitudeSouth >= it.s && b.latitudeNorth <= it.n && b.longitudeWest >= it.w && b.longitudeEast <= it.e } ?: false
-        // Switched on from Layers or Settings: ask for the webcams now, not only after the next pan.
-        if (on) loadLiveCams(m)
-        val key = "$on${LiveCamStore.version}"
-        if (key == lastLiveKey && (!on || inside)) return
-        lastLiveKey = key
-        liveCamBox = if (on) Box(b.latitudeSouth - dLat, b.longitudeWest - dLng, b.latitudeNorth + dLat, b.longitudeEast + dLng) else null
-        val lb = liveCamBox
-        val features = if (lb == null) emptyList() else
-            LiveCamStore.cams(lb.s, lb.w, lb.n, lb.e).map { c ->
-                point(c.location, mapOf("id" to c.id, "icon" to "livecam-web"))
-            }
-        setShape(style, "vela-livecams", features)
-    }
-
-    /** Windy's webcams around what's on screen. */
-    fun loadLiveCams(m: MapHandle) {
-        val s = model.settings
-        if (model.nav != null || !s.showsWebcams || m.cameraPosition.zoom < LiveCams.WEBCAM_MIN_ZOOM) return
-        val b = m.visibleBounds ?: return
-        val c = LatLng((b.latitudeSouth + b.latitudeNorth) / 2, (b.longitudeWest + b.longitudeEast) / 2)
-        val span = LatLng(b.latitudeSouth, b.longitudeWest).distanceTo(LatLng(b.latitudeNorth, b.longitudeEast)) / 1000
-        LiveCamStore.loadWindy(c, span)
-    }
-
     private fun str(f: FoundFeature, k: String): String? = f.string(k)
 
     /** A tap on the map: the thing tapped opens (looked up once the map says what's there). */
@@ -1489,7 +1441,7 @@ class ApexNavMap(private val model: AppModel) {
             wazeAlerts.firstOrNull { it.id == id }?.let { haptic(); model.wazeInfo = it; return true }
         }
         // A numbered bubble: zoom in until it splits into its icons.
-        m.at(box, "vela-waze-group-bubble", "vela-cameras-bubble", "vela-livecams-bubble").firstOrNull()?.let { f ->
+        m.at(box, "vela-waze-group-bubble", "vela-cameras-bubble").firstOrNull()?.let { f ->
             f.point?.let { p ->
                 m.animateCamera(CameraUpdateFactory.newLatLngZoom(p, min(m.cameraPosition.zoom + 2, 15.0)))
                 return true
@@ -1498,14 +1450,6 @@ class ApexNavMap(private val model: AppModel) {
         m.at(box, "vela-waze-group").firstOrNull()?.let { f ->
             val id = str(f, "id")
             wazeAlerts.firstOrNull { it.id == id }?.let { haptic(); model.wazeInfo = it; return true }
-        }
-        m.at(box, "vela-livecams").firstOrNull()?.let { f ->
-            str(f, "id")?.let { LiveCamStore.cam(it) }?.let {
-                haptic()
-                model.liveCamRoute = emptyList()
-                model.liveCam = it
-                return true
-            }
         }
         m.at(box, "vela-cameras").firstOrNull()?.let { f ->
             str(f, "surveillanceId")?.toLongOrNull()?.let { id -> surveillance[id]?.let { model.surveillanceInfo = it; return true } }

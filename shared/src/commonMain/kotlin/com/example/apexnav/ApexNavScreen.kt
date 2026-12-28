@@ -195,10 +195,6 @@ fun ApexNavScreen(model: AppModel = ApexNav.model) {
         if (info != null && nav == null && model.tab == AppTab.MAP) {
             WazeInfoToast(model, info)
         }
-        val cam = model.liveCam
-        if (cam != null && nav == null && model.tab == AppTab.MAP) {
-            LiveCamCard(model, cam)
-        }
     }
 
     model.surveillanceInfo?.let { cam ->
@@ -253,7 +249,7 @@ fun ApexNavMapEffects(model: AppModel, apexNavMap: ApexNavMap) {
                 s.traffic, s.satellite, s.terrain, s.transitLines, s.speedCameras, s.plateCameras, s.wazeOnMap,
                 s.home, s.work, s.parking, s.saved, LocationService.authorized, model.tab,
                 s.welcomed, s.noGoogle, s.surveillanceCameras,
-                s.liveCams, LiveCamStore.version, model.cruise, model.routeReports, OfflineMaps.cameraVersion)
+                model.cruise, model.routeReports, OfflineMaps.cameraVersion)
         }.collect { apexNavMap.render() }
     }
 }

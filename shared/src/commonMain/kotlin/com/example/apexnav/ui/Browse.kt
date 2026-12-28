@@ -269,7 +269,7 @@ fun SearchBar(model: AppModel, focused: Boolean, onFocus: (Boolean) -> Unit, unf
                 fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicTextField(model.query, { q -> model.query = q; if (focused) model.typed(q) },
                 Modifier.fillMaxWidth().focusRequester(requester).onFocusChanged { if (it.isFocused != focused) onFocus(it.isFocused) }
-                    .semantics { contentDescription = "Search for a place" },
+                    .semantics { contentDescription = if (AppSettings.noGoogle) "Search OpenStreetMap for a place" else "Search Google for a place" },
                 singleLine = true,
                 textStyle = TextStyle(fontSize = barText, fontWeight = FontWeight.Medium, color = primaryText, fontFamily = Rounded),
                 cursorBrush = SolidColor(Vela.accent(dark)),

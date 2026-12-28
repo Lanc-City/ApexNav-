@@ -1019,7 +1019,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         if (!Connectivity.online) {
             if (!quiet && !toldNoSignal) {
                 toldNoSignal = true
-                speak("No signal. Keep going, and ApexNav will find a new route when it's back.")
+                                    speak("No signal. Keep going, and LancNav will find a new route when it's back.")
             }
         } else if (!quiet && since(rerouteSpokenAt) > 45 && loc.coord.distanceTo(destination.location) > 150) {
             rerouteSpokenAt = now()

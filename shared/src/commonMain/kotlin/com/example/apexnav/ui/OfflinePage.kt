@@ -59,7 +59,7 @@ fun OfflineSettings(model: AppModel) {
             Text("Offline maps show the map, where you are and the cameras. Finding a new route still needs signal.", fontSize = KType.footnote, color = secondaryText)
         }
     }
-    SettingsGroup(footer = "With no signal, ApexNav still shows the map and the cameras inside the areas you keep.") {
+    SettingsGroup(footer = "With no signal, LancNav still shows the map and the cameras inside the areas you keep.") {
         SettingsNextRow("Download an area", "Choose it on the map", Icons.Filled.Download, 0x3B82F6) {
             message = null
             OfflineMaps.picking = true
@@ -187,9 +187,9 @@ fun OfflinePicker(model: AppModel) {
             Text(error ?: when {
                 busy -> "Starting the download"
                 a == null -> "Getting the map ready"
-                tooBig -> "That's bigger than ApexNav can keep. Zoom in a little."
+                tooBig -> "That's bigger than LancNav can keep. Zoom in a little."
                 else -> OfflineMath.bytes(a[0], a[1], a[2], a[3]).let { b ->
-                    if (b < 1_000_000_000L) "About ${OfflineMath.size(b)}. Best on Wi-Fi. It carries on while you use ApexNav."
+                    if (b < 1_000_000_000L) "About ${OfflineMath.size(b)}. Best on Wi-Fi. It carries on while you use LancNav."
                     else "About ${OfflineMath.size(b)}, so use Wi-Fi. It can take an hour or more, and keeps going with the phone locked."
                 }
             }, fontSize = KType.subheadline, color = if (error != null || tooBig) (if (dark) Vela.closedDark else Vela.closed) else secondaryText)

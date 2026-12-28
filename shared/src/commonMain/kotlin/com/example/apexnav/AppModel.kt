@@ -122,10 +122,6 @@ class AppModel {
     /** A Waze report tapped on the map, shown in a small card. */
     var wazeInfo by mutableStateOf<WazeAlert?>(null)
     var surveillanceInfo by mutableStateOf<SurveillanceCamera?>(null)
-    /** The webcam whose photo is open (tapped on the map or in a route's webcam row). */
-    var liveCam by mutableStateOf<LiveCam?>(null)
-    /** The route's webcams in order, when the open one was picked from the route's row (for next/previous). */
-    var liveCamRoute by mutableStateOf<List<LiveCam>>(emptyList())
     /** The "Add stop" search sheet. */
     var addingStop by mutableStateOf(false)
     var picking by mutableStateOf<PickKind?>(null)
@@ -537,7 +533,7 @@ class AppModel {
     /** Remember where the car is: here, now, with the street name when one is found. */
     fun saveParking() {
         val me = userLatLng ?: run {
-            notice = if (location.denied) "Location is off for ApexNav. Turn it on in Settings to save where you parked."
+            notice = if (location.denied) "Location is off for LancNav. Turn it on in Settings to save where you parked."
             else "Still finding your location. Try again in a moment."
             return
         }
@@ -1252,7 +1248,7 @@ class AppModel {
     }
 
     companion object {
-        const val LOCATION_OFF_TEXT = "Location is off for ApexNav. Turn it on in Settings to get directions from where you are."
+        const val LOCATION_OFF_TEXT = "Location is off for LancNav. Turn it on in Settings to get directions from where you are."
     }
 }
 
@@ -1260,7 +1256,7 @@ class AppModel {
 data class StreetViewRequest(val name: String, val pano: StreetView.Panorama, val heading: Double)
 
 /** What the trip card says when routes can't be fetched for lack of signal. */
-const val NO_SIGNAL_TEXT = "No signal. Routes need the internet; the offline map still shows where you are. ApexNav will look again when the signal is back."
+const val NO_SIGNAL_TEXT = "No signal. Routes need the internet; the offline map still shows where you are. LancNav will look again when the signal is back."
 
 /** Whether a failed route ask's words mean the phone couldn't reach the internet (no signal, timed out, no such host). */
 internal fun looksOffline(error: String?): Boolean {

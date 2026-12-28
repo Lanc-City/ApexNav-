@@ -75,7 +75,7 @@ object OfflineMaps {
     val storePath get() = filesDir() + "/apexnav-map.db"
     private val styleCopy get() = filesDir() + "/offline-style.json"
     private fun cameraFile(id: String) = filesDir() + "/offline-cameras-$id.json"
-    private const val UA = "ApexNav/0.8 (+https://github.com/Lanc-City/ApexNav-6.0)"
+    private const val UA = "LancNav/1.0 (+https://github.com/Lanc-City/ApexNav-)"
 
     private var scope: CoroutineScope? = null
     private var watching: Job? = null

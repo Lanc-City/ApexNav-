@@ -7,7 +7,7 @@ import kotlinx.coroutines.async
 object Photon {
     const val base = "https://photon.komoot.io/api/"
     private val langs = setOf("en", "de", "fr", "it")
-    private const val UA = "ApexNav-Android/0.8 (+https://github.com/Lanc-City/ApexNav-6.0)"
+    private const val UA = "LancNav-Android/1.0 (+https://github.com/Lanc-City/ApexNav-)"
 
     suspend fun search(query: String, near: LatLng?, limit: Int = 20, boxKm: Double? = null): List<Place> {
         var url = base + "?q=" + urlEnc(query) + "&limit=$limit"

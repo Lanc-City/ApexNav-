@@ -1,12 +1,12 @@
-# ApexNav (Android)
+# LancNav (Android)
 
-ApexNav is a free, open-source sat nav Android application made for driving, built with Kotlin and Jetpack Compose / Compose Multiplatform + MapLibre.
+LancNav is a personal Android sat nav built from the ApexNav project (GPL-3.0), using Kotlin, Jetpack Compose / Compose Multiplatform + MapLibre.
 
 ## Features
 
 - **Search & Place Pages**: Suggestions as you type, category chips, ratings, opening hours, photos, Street View, saved places, and home/work/parked car shortcuts. Falls back to OpenStreetMap / Photon when Google is unavailable or disabled.
 - **Directions & Turn-by-Turn**: Driving, cycling, walking, and public transit (via Transitous), with live traffic times, alternative routes, avoid highways/tolls, avoid road taps, rerouting, arrival estimates, speed limits, lane arrows, roundabout diagrams, and background foreground-service tracking.
-- **Cameras, Waze & Webcams**: Speed, red-light, and ALPR cameras from OpenStreetMap and Waze, live Waze road reports, average speed checks, and scenic live webcams from Windy.
+- **Cameras & Waze**: Speed, red-light, and ALPR cameras from OpenStreetMap and Waze, live Waze road reports, and average speed checks.
 - **Offline Maps**: Download offline map areas and camera data for signal-free viewing.
 - **Android Auto**: Dedicated Android Auto navigation service (`ApexNavCarService`) with virtual display map rendering and turn cards.
 

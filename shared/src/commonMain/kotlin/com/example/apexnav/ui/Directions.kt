@@ -486,7 +486,6 @@ fun TripBody(model: AppModel) {
                     if (r.mode == TravelMode.DRIVE) Box(Modifier.padding(top = 4.dp)) {
                         RouteWazeSummary(r, onShow = { model.showSpot(it.location) }, onFound = { model.routeReports = it })
                     }
-                    if (r.mode == TravelMode.DRIVE) Box(Modifier.padding(top = 6.dp)) { RouteLiveCams(model, r) }
                 }
                 // The other routes as a list too, for anyone who'd rather not tap the map.
                 if (d.current.size > 1) {

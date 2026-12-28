@@ -363,13 +363,13 @@ fun StatusCards(offlineShown: Boolean = false) {
     val fix = loc.last
     when {
         loc.denied || DemoScript.step == "locationoff" -> StatusCard(Icons.Filled.LocationOff, Vela.closed, "Location is off",
-            "ApexNav needs it to show where you are and to guide you.", "Turn on") { LocationService.openSettings() }
+            "LancNav needs it to show where you are and to guide you.", "Turn on") { LocationService.openSettings() }
         loc.authorized && loc.systemOff -> StatusCard(Icons.Filled.LocationOff, Vela.closed, "Location is off",
             "Turn on Location on this phone to see where you are and get directions.", "Turn on") {
             Phone.openLocationSettings()
         }
         loc.authorized && loc.reducedAccuracy -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B), "Precise location is off",
-            "Allow precise location for ApexNav in Settings to improve your position.", "Settings") { LocationService.openSettings() }
+            "Allow precise location for LancNav in Settings to improve your position.", "Settings") { LocationService.openSettings() }
         loc.authorized && fix != null && fix.accuracy > 200 -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B), "Location is uncertain",
             "GPS accuracy is about ${fix.accuracy.toInt()} m. Move outdoors for a better fix.", null) {}
         !Connectivity.online && !offlineShown -> StatusCard(Icons.Filled.WifiOff, Color(0xFFF59E0B), "No internet connection",

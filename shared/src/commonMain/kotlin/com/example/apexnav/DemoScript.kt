@@ -245,32 +245,6 @@ object DemoScript {
                 return
             }
             "cameras" -> { center(model, 48.137, 11.575, 12.5); return }
-            "livecams", "livecamcard" -> {
-                // Scenic webcams around Lake Tahoe; then one opened, as if tapped.
-                center(model, 39.0968, -120.0324, 10.5)
-                LiveCamStore.loadWindy(LatLng(39.0968, -120.0324), 120.0)
-                if (step == "livecams") return
-                repeat(40) { if (LiveCamStore.webcams.isEmpty()) delay(1000) }
-                val here = LatLng(39.0968, -120.0324)
-                LiveCamStore.webcams.minByOrNull { it.location.distanceTo(here) }?.let { model.liveCamRoute = emptyList(); model.liveCam = it }
-                return
-            }
-            "livecamroute", "livecamroutecard" -> {
-                // New York to JFK: the webcams on the way, before pressing Go.
-                st.units = UnitsMode.IMPERIAL
-                val to = Place("demo-jfk", "JFK Airport", LatLng(40.6413, -73.7781), "demo")
-                model.select(to); delay(2000)
-                model.openDirections(to)
-                model.detent = SheetDetent.FULL
-                if (step == "livecamroute") return
-                delay(25_000)
-                model.directions?.route?.let { route ->
-                    val cams = LiveCams.along(LiveCamStore.webcams, route.polyline).map { it.cam }
-                    model.liveCamRoute = cams
-                    model.liveCam = cams.getOrNull(1) ?: cams.firstOrNull()
-                }
-                return
-            }
             "rail" -> {
                 // New York with the train and subway lines and hill shading on.
                 st.transitLines = true; st.terrain = true

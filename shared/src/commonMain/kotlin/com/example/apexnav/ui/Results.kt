@@ -32,9 +32,17 @@ fun ResultsHeader(model: AppModel) {
     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                val shown = model.visibleResults
+                val google = shown.any { it.source == "google" }
+                val osm = shown.any { it.source != "google" }
+                val provider = when {
+                    google && osm -> "Google + OpenStreetMap"
+                    google -> "Google"
+                    else -> "OpenStreetMap"
+                }
                 Text(model.resultsTitle.replaceFirstChar { it.uppercase() }, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold,
                     color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${model.visibleResults.size} results", fontSize = KType.subheadline, color = secondaryText)
+                Text("${shown.size} results · $provider", fontSize = KType.subheadline, color = secondaryText)
             }
             CircleIconButton(if (model.detent == SheetDetent.FULL) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp) {
                 model.detent = if (model.detent == SheetDetent.FULL) SheetDetent.HALF else SheetDetent.FULL

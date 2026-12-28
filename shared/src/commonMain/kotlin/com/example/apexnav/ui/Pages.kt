@@ -217,7 +217,7 @@ private fun DrivesPage(model: AppModel) {
             }
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (drives.isEmpty()) item {
-                    Text(if (AppSettings.driveLog) "No drives yet. Each trip you finish with ApexNav shows here." else "ApexNav isn't keeping your drives.",
+                    Text(if (AppSettings.driveLog) "No drives yet. Each trip you finish with LancNav shows here." else "LancNav isn't keeping your drives.",
                         fontSize = KType.body, color = Vela.muted(dark), modifier = Modifier.padding(vertical = 30.dp, horizontal = 4.dp))
                 }
                 items(drives, key = { it.startMillis }) { d ->
@@ -326,7 +326,7 @@ private fun SavedRow(p: Place, icon: ImageVector, color: Color, distance: String
 // Settings
 
 private enum class SettingsScreen(val title: String) {
-    MENU("Settings"), DRIVING("Driving"), CAMERAS("Cameras"), WAZE("Road alerts"), LIVECAMS("Webcams"), MAP("Map"),
+    MENU("Settings"), DRIVING("Driving"), CAMERAS("Cameras"), WAZE("Road alerts"), MAP("Map"),
     PLACES("Home and work"), OFFLINE("Offline maps"), PRIVACY("Privacy"), ABOUT("About"), DIAGNOSTICS("Diagnostics"), CREDITS("Credits and licences");
 
     /** Where the back button goes. */
@@ -395,7 +395,6 @@ fun SettingsPage(model: AppModel) {
                         SettingsScreen.DRIVING -> DrivingSettings()
                         SettingsScreen.CAMERAS -> CameraSettings()
                         SettingsScreen.WAZE -> WazeSettings()
-                        SettingsScreen.LIVECAMS -> LiveCamSettings()
                         SettingsScreen.MAP -> MapSettings()
                         SettingsScreen.PLACES -> PlacesSettings(model)
                         SettingsScreen.OFFLINE -> OfflineSettings(model)
@@ -523,8 +522,7 @@ private fun SettingsMenu(open: (SettingsScreen) -> Unit) {
         item(SettingsScreen.DRIVING, "Routes, tolls", null, Icons.Filled.DirectionsCar, 0x3B82F6)
         item(SettingsScreen.CAMERAS, "Warnings and map", null, Icons.Filled.PhotoCamera, 0xDC2626)
         item(SettingsScreen.WAZE, if (WazeAlert.Kind.POLICE in Waze.shares) "Police, crashes" else "Closures, hazards",
-            if (s.wazeOn) "On" else "Off", Icons.Filled.Warning, 0x7C3AED)
-        item(SettingsScreen.LIVECAMS, "Scenic webcams", if (s.showsWebcams) "On" else "Off", Icons.Filled.Videocam, 0x0284C7, last = true)
+            if (s.wazeOn) "On" else "Off", Icons.Filled.Warning, 0x7C3AED, last = true)
     }
     SettingsGroup("The app") {
         item(SettingsScreen.MAP, "Theme, units, zoom", null, Icons.Filled.Map, 0x334155)
@@ -544,10 +542,10 @@ private fun DrivingSettings() {
         ToggleRow("Avoid highways", Icons.Filled.AddRoad, 0x1D4ED8, s.avoidHighways) { s.avoidHighways = it }
     }
     SettingsGroup(footer = if (isIos) "The next turn on the lock screen and in the Dynamic Island while you drive."
-        else "The next turn in a notification while you drive. Turned off, Android still shows one small silent line while ApexNav is guiding you.") {
+        else "The next turn in a notification while you drive. Turned off, Android still shows one small silent line while LancNav is guiding you.") {
         ToggleRow("Notifications", Icons.Filled.Notifications, 0x7C3AED, s.notifications) { s.notifications = it }
     }
-    SettingsGroup(footer = "With ApexNav open and no route, the driving view comes up by itself once you're going faster than about 10 mph, " +
+    SettingsGroup(footer = "With LancNav open and no route, the driving view comes up by itself once you're going faster than about 10 mph, " +
         "with cameras, the speed limit and the road's name. It goes back to the map after a couple of minutes parked. " +
         "Turn this off if you're often a passenger.") {
         ToggleRow("Driving view when I set off", Icons.Filled.DirectionsCar, 0x3B82F6, s.autoDrive) { s.autoDrive = it }
@@ -579,24 +577,6 @@ private fun CameraSettings() {
     }
 }
 
-/** Settings › Webcams: webcam dots on the map and the row on a route. */
-@Composable
-private fun LiveCamSettings() {
-    val s = AppSettings
-    val ready = WindyKey.present
-    SettingsGroup(footer = if (ready) "See the latest photo from scenic webcams: tap a webcam on the map, or look at the ones on your route before you go. Never shown while you're driving."
-        else "Scenic webcams aren't set up in this version of ApexNav yet.") {
-        ToggleRow("Show webcams", Icons.Filled.Videocam, 0x0284C7, s.showsWebcams, enabled = ready) {
-            s.liveCams = it
-        }
-    }
-    if (ready && s.showsWebcams) {
-        SettingsGroup("Route", "Webcams: Windy.com, worldwide.") {
-            ToggleRow("Webcams on your route", Icons.Filled.Directions, 0x3B82F6, s.liveCamsOnRoute) { s.liveCamsOnRoute = it }
-        }
-    }
-}
-
 @Composable
 private fun MapSettings() {
     val s = AppSettings
@@ -608,7 +588,7 @@ private fun MapSettings() {
         ToggleRow("Parking button on the map", Icons.Filled.LocalParking, 0x3B82F6, s.parkingButton) { s.parkingButton = it }
     }
     SettingsGroup(header = "While driving",
-        footer = "ApexNav still zooms in for turns and out on long roads. Closer shows the streets bigger; Wider shows more road ahead. Normal is the default.") {
+        footer = "LancNav still zooms in for turns and out on long roads. Closer shows the streets bigger; Wider shows more road ahead. Normal is the default.") {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SettingLabel("Map zoom while driving", Icons.Filled.ZoomIn, 0x3B82F6)
             Segmented(MapZoom.entries.toList(), s.mapZoom, { it.title }) { s.mapZoom = it }
@@ -653,7 +633,7 @@ private fun PlacesSettings(model: AppModel) {
 private fun PrivacySettings() {
     val s = AppSettings
     SettingsGroup(footer = "Off (the usual): search, place details, routes and live traffic come from Google, asked anonymously with no account. On: everything comes from free open-data services instead and nothing goes to Google, but search and routes are less complete.") {
-        ToggleRow("Use ApexNav without Google", Icons.Filled.Lock, 0x475569, s.noGoogle) { s.noGoogle = it }
+        ToggleRow("Use LancNav without Google", Icons.Filled.Lock, 0x475569, s.noGoogle) { s.noGoogle = it }
     }
 }
 
@@ -673,8 +653,8 @@ private fun AboutSettings(openDiagnostics: () -> Unit, openCredits: () -> Unit) 
             Text(Phone.appVersion.substringBefore(" ("), color = secondaryText)
         }
         HorizontalDivider(color = Vela.border(dark))
-        Text("ApexNav on GitHub", fontSize = KType.body, color = Vela.accentText(dark),
-            modifier = Modifier.fillMaxWidth().tap { Phone.open("https://github.com/Lanc-City/ApexNav-6.0") }.padding(horizontal = 16.dp, vertical = 14.dp))
+        Text("LancNav on GitHub", fontSize = KType.body, color = Vela.accentText(dark),
+            modifier = Modifier.fillMaxWidth().tap { Phone.open("https://github.com/Lanc-City/ApexNav-") }.padding(horizontal = 16.dp, vertical = 14.dp))
     }
     SettingsGroup(footer = "Diagnostics makes a small file to send with a bug report.") {
         next("Share diagnostics", Icons.Filled.BugReport, 0x64748B, openDiagnostics)
@@ -694,10 +674,8 @@ private fun CreditsSettings() {
     SettingsGroup("Maps and data") {
         Text("Map \u00A9 OpenFreeMap, OpenMapTiles, OpenStreetMap contributors. Routing \u00A9 FOSSGIS OSRM. Imagery \u00A9 Esri.",
             fontSize = KType.subheadline, color = primaryText, modifier = Modifier.padding(16.dp))
-        HorizontalDivider(color = Vela.border(dark))
-        link("Webcams provided by Windy.com", "https://www.windy.com/webcams")
     }
-    SettingsGroup("Code", footer = "ApexNav is free software under the GPL-3.0.") {
+    SettingsGroup("Code", footer = "LancNav is based on ApexNav and is free software under the GPL-3.0.") {
         link("Live Waze reports the way SABRE Plus gets them (MIT)", "https://github.com/nicglazkov/highway-radar-sabre-plus")
         HorizontalDivider(color = Vela.border(dark))
         link("Ideas from Ausbloke's ApexNav fork", "https://github.com/NotDiscordOfficial/apexnav-maps")
@@ -715,8 +693,8 @@ fun WazeConnectionGroup() {
         when (st.code) {
             200 -> "Closures working: ${st.count} reports, $w" to hex(0x188038)
             0 -> "Closures: no connection ($w)" to hex(0xF59E0B)
-            401, 403 -> "Closures: Waze turned ApexNav away ($w). It may work again later." to Color.Red
-            -1 -> "Closures: Waze sent something ApexNav can't read ($w)" to Color.Red
+            401, 403 -> "Closures: Waze turned LancNav away ($w). It may work again later." to Color.Red
+            -1 -> "Closures: Waze sent something LancNav can't read ($w)" to Color.Red
             else -> "Closures: Waze error ${st.code} ($w)" to hex(0xF59E0B)
         }
     } ?: ("Closures: checked once you open the map at city zoom" to Color.Gray)
@@ -725,9 +703,9 @@ fun WazeConnectionGroup() {
         when (st.code) {
             200 -> "Driver reports working: ${st.summary}, $w" to hex(0x188038)
             0 -> "Driver reports: no connection ($w)" to hex(0xF59E0B)
-            401 -> "Driver reports: Waze turned ApexNav away ($w). It may work again later." to Color.Red
+            401 -> "Driver reports: Waze turned LancNav away ($w). It may work again later." to Color.Red
             440 -> "Driver reports: reconnecting to Waze ($w)" to hex(0xF59E0B)
-            -1 -> "Driver reports: Waze sent something ApexNav can't read ($w)" to Color.Red
+            -1 -> "Driver reports: Waze sent something LancNav can't read ($w)" to Color.Red
             else -> "Driver reports: Waze error ${st.code} ($w)" to hex(0xF59E0B)
         }
     } ?: ("Driver reports: checked once you open the map at city zoom" to Color.Gray)
@@ -761,8 +739,8 @@ private fun WazeSettings() {
         WazeAlert.Kind.ROADWORKS to "Roadworks", WazeAlert.Kind.CLOSURE to "Road closures", WazeAlert.Kind.JAM to "Traffic jams reported by drivers",
     )
     val ages = listOf(30 to "30 minutes", 60 to "1 hour", 120 to "2 hours", 240 to "4 hours", 0 to "Keep them all")
-    SettingsGroup(footer = if (s.noGoogle) "Off while \"Use ApexNav without Google\" is on, since Waze belongs to Google."
-        else "ApexNav asks Waze for drivers' reports the way the Waze app does, for the map on screen and along your route, with an anonymous account Waze makes for it (no name, email or phone). Closures also come from the Waze live map. Waze sees roughly where you are, anonymously. It doesn't allow other apps to do this, so it may stop working one day.") {
+    SettingsGroup(footer = if (s.noGoogle) "Off while \"Use LancNav without Google\" is on, since Waze belongs to Google."
+        else "LancNav asks Waze for drivers' reports the way the Waze app does, for the map on screen and along your route, with an anonymous account Waze makes for it (no name, email or phone). Closures also come from the Waze live map. Waze sees roughly where you are, anonymously. It doesn't allow other apps to do this, so it may stop working one day.") {
         ToggleRow("Use Waze reports", null, 0, s.waze, enabled = !s.noGoogle) { s.waze = it }
     }
     if (s.wazeOn) {
@@ -784,7 +762,7 @@ private fun WazeSettings() {
             PickRow("Ignore reports older than", null, 0, s.wazeMaxAge, ages.map { it.first }, { v -> ages.first { it.first == v }.second }) { s.wazeMaxAge = it }
         }
         if (WazeAlert.Kind.POLICE in Waze.shares) {
-            SettingsGroup(footer = "Risk score: low, medium or high for the road ahead (counting reports made at this time of day most), from the Waze reports ApexNav remembers on this phone, for 90 days and never anywhere else.") {
+            SettingsGroup(footer = "Risk score: low, medium or high for the road ahead (counting reports made at this time of day most), from the Waze reports LancNav remembers on this phone, for 90 days and never anywhere else.") {
                 ToggleRow("Police risk score while driving", null, 0, s.policeRisk) { s.policeRisk = it }
                 HorizontalDivider(color = Vela.border(dark))
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -800,7 +778,7 @@ private fun WazeSettings() {
     }
     if (confirmClear) {
         AlertDialog(onDismissRequest = { confirmClear = false },
-            text = { Text("Forget the $remembered police reports ApexNav remembered? The risk score starts again from nothing.") },
+            text = { Text("Forget the $remembered police reports LancNav remembered? The risk score starts again from nothing.") },
             confirmButton = { TextButton({ WazeHistory.clear(); remembered = 0; confirmClear = false }) { Text("Forget them", color = Vela.closed) } },
             dismissButton = { TextButton({ confirmClear = false }) { Text("Cancel") } })
     }
@@ -840,13 +818,6 @@ fun LayersSheet(liveCount: Int? = null, close: () -> Unit) {
             tiles += { LayerTile("Red light cameras", s.redLightCameras, { CameraBadge(RoadCamera.Kind.RED_LIGHT, 34.dp) }) { s.redLightCameras = !s.redLightCameras } }
             tiles += { LayerTile("Plate cameras", s.plateCameras, { CameraBadge(RoadCamera.Kind.PLATE, 34.dp) }) { s.plateCameras = !s.plateCameras } }
             tiles += { LayerTile("Surveillance", s.surveillanceCameras, { ic(Icons.Filled.Videocam) }) { s.surveillanceCameras = !s.surveillanceCameras } }
-            tiles += {
-                val liveOn = s.showsWebcams
-                LayerTile("Live webcams", liveOn, { ic(Icons.Filled.Videocam) }) {
-                    // On turns webcams back on, even if they were switched off in Settings.
-                    s.liveCams = !liveOn
-                }
-            }
             // Waze belongs to Google: with "Use ApexNav without Google" on, its tiles would do nothing, so they're left out.
             if (!s.noGoogle) tiles += {
                 LayerTile("Road alerts", s.wazeOn && s.wazeOnMap, { WazeBadge(if (WazeAlert.Kind.POLICE in Waze.shares) WazeAlert.Kind.POLICE else WazeAlert.Kind.CLOSURE, 34.dp) }) {
@@ -957,7 +928,7 @@ fun PlacePicker(model: AppModel, kind: PickKind) {
                         Text("Use where I am now", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = primaryText.copy(alpha = if (can) 1f else 0.4f), modifier = Modifier.weight(1f))
                         if (locating) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     }
-                    Text(if (model.location.denied) "Location is off for ApexNav, so type the address instead." else "Or type the address or place above.",
+                    Text(if (model.location.denied) "Location is off for LancNav, so type the address instead." else "Or type the address or place above.",
                         fontSize = KType.caption, color = secondaryText, modifier = Modifier.padding(horizontal = 18.dp))
                 }
                 if (current != null) {

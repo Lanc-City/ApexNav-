@@ -146,8 +146,6 @@ object MapIcons {
         style.addImage("cam-surveillance", marker(c(0x5FD08A)) { cv -> drawIcon(cv, Icons.Filled.Videocam, RectF(12f, 12f, 34f, 34f), markerInk) })
         style.addImage("traffic-light", trafficLight())
         style.addImage("level-crossing", levelCrossing())
-        // Live webcam photos: violet for Windy's scenic webcams.
-        style.addImage("livecam-web", smallMarker(Icons.Filled.Landscape, c(0xB79CFF)))
         for (k in WazeAlert.Kind.entries) style.addImage("waze-${k.key}", marker(c(wazeMarkerColor(k))) { cv -> drawIcon(cv, wazeIcon(k), RectF(12f, 12f, 34f, 34f), markerInk) })
         style.addImage("pin-stop", smallMarker(Icons.Filled.RadioButtonChecked, c(0x9AA6C4)))
         style.addImage("mine-home", smallMarker(Icons.Filled.Home, c(0x6FA8FF)))

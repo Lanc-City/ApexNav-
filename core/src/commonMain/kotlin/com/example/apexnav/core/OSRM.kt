@@ -9,7 +9,7 @@ import kotlin.math.*
  * Here they're the open-data router: used when Google gives no route.
  */
 object OSRM {
-    const val userAgent = "ApexNav-Android/0.8 (+https://github.com/Lanc-City/ApexNav-6.0)"
+    const val userAgent = "LancNav-Android/1.0 (+https://github.com/Lanc-City/ApexNav-)"
     private val client = Http.client(20)
 
     private suspend fun fetch(url: String): ByteArray = Http.get(url, mapOf("User-Agent" to userAgent), client).body
