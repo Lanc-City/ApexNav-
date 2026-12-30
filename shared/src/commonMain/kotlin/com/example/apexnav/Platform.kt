@@ -57,9 +57,6 @@ expect object Phone {
     /** Shares a file ApexNav made (the diagnostics report). */
     fun shareFile(path: String, mime: String, title: String)
     fun copy(text: String)
-    /** Whether something text-like was copied, without reading it (so the phone shows no paste notice). */
-    fun hasCopiedText(): Boolean
-    fun paste(): String?
     /** The phone's own Location settings (location turned off for the whole phone). */
     fun openLocationSettings()
     /** "0.8.0 (80)". */
@@ -89,7 +86,7 @@ expect object Dictation {
 /** Degrees to radians. */
 fun toRadians(deg: Double): Double = deg * kotlin.math.PI / 180.0
 
-/** A folder for files ApexNav keeps (police history...); not cleared by the phone. */
+/** A folder for files LancNav keeps; not cleared by the phone. */
 expect fun filesDir(): String
 
 /** Reads a bundled asset file (such as a MapLibre style JSON) from the app package. */

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,22 +65,22 @@ private fun iconBadgeTint(color: Long, dark: Boolean): Color {
     return when (color) {
         0x334155L, 0x475569L, 0x64748BL, 0x6B7280L -> Color(0xFF94A3B8)
         0x1D4ED8L, 0x2563EBL, 0x0F766EL, 0x3B82F6L -> Color(0xFF60A5FA)
-        0xC62828L, 0xDC2626L -> Color(0xFFF87171)
+        0xC62828L, 0xDC2626L, 0xEF4444L -> Color(0xFFF87171)
         0x7C3AEDL, 0x9333EAL -> Color(0xFFA78BFA)
         0x16A34AL -> Color(0xFF4ADE80)
-        0x0284C7L, 0x0891B2L -> Color(0xFF38BDF8)
-        0xEA580CL -> Color(0xFFFB923C)
+        0x0284C7L, 0x0891B2L, 0x06B6D4L -> Color(0xFF22D3EE)
+        0xEA580CL, 0xF97316L -> Color(0xFFFB923C)
         0xF59E0BL -> Color(0xFFFBBF24)
         else -> hex(color)
     }
 }
 
 @Composable
-private fun TintedIconBadge(icon: ImageVector, color: Long, size: Dp = 36.dp, iconSize: Dp = 20.dp) {
+private fun TintedIconBadge(icon: ImageVector, color: Long, size: Dp = 40.dp, iconSize: Dp = 21.dp) {
     val dark = LocalDark.current
     val tint = iconBadgeTint(color, dark)
     Box(
-        Modifier.size(size).clip(CircleShape).background(tint.copy(alpha = if (dark) 0.16f else 0.12f)),
+        Modifier.size(size).clip(CircleShape).background(tint.copy(alpha = if (dark) 0.18f else 0.12f)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(iconSize))
@@ -326,8 +327,8 @@ private fun SavedRow(p: Place, icon: ImageVector, color: Color, distance: String
 // Settings
 
 private enum class SettingsScreen(val title: String) {
-    MENU("Settings"), DRIVING("Driving"), CAMERAS("Cameras"), WAZE("Road alerts"), MAP("Map"),
-    PLACES("Home and work"), OFFLINE("Offline maps"), PRIVACY("Privacy"), ABOUT("About"), DIAGNOSTICS("Diagnostics"), CREDITS("Credits and licences");
+    MENU("Settings"), DRIVING("Driving"), CAMERAS("Cameras & speed"), WAZE("Waze reports"), APPEARANCE("Appearance"), MAP("Map"),
+    PLACES("Home and work"), PRIVACY("Privacy"), ABOUT("About"), DIAGNOSTICS("Diagnostics"), CREDITS("Credits and licences");
 
     /** Where the back button goes. */
     val parent: SettingsScreen get() = if (this == DIAGNOSTICS || this == CREDITS) ABOUT else MENU
@@ -341,16 +342,10 @@ fun SettingsPage(model: AppModel) {
         "wazesettings" -> SettingsScreen.WAZE
         "diagnostics" -> SettingsScreen.DIAGNOSTICS
         "mapsettings" -> SettingsScreen.MAP
-        "offlinesettings" -> SettingsScreen.OFFLINE
         else -> SettingsScreen.MENU
     }) }
     var homeSeen by remember { mutableStateOf(model.settingsHome) }
     if (model.settingsHome != homeSeen) { homeSeen = model.settingsHome; screen = SettingsScreen.MENU }
-    // Opened straight onto one page (coming back from choosing an offline area on the map).
-    LaunchedEffect(model.settingsOpen) {
-        when (model.settingsOpen) { "offline" -> screen = SettingsScreen.OFFLINE }
-        model.settingsOpen = null
-    }
     Box(Modifier.fillMaxSize().background(Vela.ground(dark))) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             if (screen == SettingsScreen.MENU) {
@@ -395,9 +390,9 @@ fun SettingsPage(model: AppModel) {
                         SettingsScreen.DRIVING -> DrivingSettings()
                         SettingsScreen.CAMERAS -> CameraSettings()
                         SettingsScreen.WAZE -> WazeSettings()
+                        SettingsScreen.APPEARANCE -> AppearanceSettings()
                         SettingsScreen.MAP -> MapSettings()
                         SettingsScreen.PLACES -> PlacesSettings(model)
-                        SettingsScreen.OFFLINE -> OfflineSettings(model)
                         SettingsScreen.PRIVACY -> PrivacySettings()
                         SettingsScreen.ABOUT -> AboutSettings({ screen = SettingsScreen.DIAGNOSTICS }, { screen = SettingsScreen.CREDITS })
                         SettingsScreen.CREDITS -> CreditsSettings()
@@ -410,16 +405,18 @@ fun SettingsPage(model: AppModel) {
     BackHandler { if (screen != SettingsScreen.MENU) screen = screen.parent else { model.reloadRoutes(); model.tab = AppTab.MAP } }
 }
 
-/** A rounded group of rows inside a #1A1D24 20.dp card with subtle #252A34 border. */
+/** A filled tonal card of settings rows, with a soft section label and muted footer. */
 @Composable
 fun SettingsGroup(header: String? = null, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val dark = LocalDark.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(24.dp)
     Column(Modifier.padding(top = 12.dp)) {
-        if (header != null) Text(header.uppercase(), fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = secondaryText,
+        if (header != null) Text(header.uppercase(), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium,
+            letterSpacing = 0.8.sp, color = Vela.muted(dark).copy(alpha = 0.9f),
             modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
-        Column(Modifier.fillMaxWidth().clip(shape).background(Vela.surface(dark)).border(1.dp, Vela.border(dark), shape)) { content() }
-        if (footer != null) Text(footer, fontSize = KType.caption, color = secondaryText, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+        Column(Modifier.fillMaxWidth().shadow(if (dark) 0.dp else 1.dp, shape).clip(shape).background(Vela.card(dark))) { content() }
+        if (footer != null) Text(footer, fontSize = KType.caption, color = secondaryText,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
     }
 }
 
@@ -427,27 +424,32 @@ fun SettingsGroup(header: String? = null, footer: String? = null, content: @Comp
 @Composable
 fun SettingLabel(title: String, icon: ImageVector?, color: Long, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (icon != null) TintedIconBadge(icon, color, size = 32.dp, iconSize = 18.dp)
+        if (icon != null) TintedIconBadge(icon, color)
         Text(title, fontSize = KType.body, color = primaryText)
     }
 }
 
 @Composable
-fun ToggleRow(title: String, icon: ImageVector?, color: Long, on: Boolean, enabled: Boolean = true, leading: (@Composable () -> Unit)? = null, set: (Boolean) -> Unit) {
+fun ToggleRow(title: String, icon: ImageVector?, color: Long, on: Boolean, enabled: Boolean = true, subtitle: String? = null, leading: (@Composable () -> Unit)? = null, set: (Boolean) -> Unit) {
     val dark = LocalDark.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).tap { if (enabled) set(!on) }.padding(horizontal = 16.dp, vertical = 6.dp),
+    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).tap { if (enabled) set(!on) }.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        if (leading != null) { leading(); Spacer(Modifier.width(10.dp)); Text(title, fontSize = KType.body, color = primaryText, modifier = Modifier.weight(1f)) }
-        else SettingLabel(title, icon, color, Modifier.weight(1f))
+        if (leading != null) { leading(); Spacer(Modifier.width(12.dp)) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (leading != null) Text(title, fontSize = KType.body, color = primaryText)
+            else SettingLabel(title, icon, color)
+            if (subtitle != null) Text(subtitle, fontSize = KType.caption, color = Vela.muted(dark),
+                modifier = Modifier.padding(start = if (leading == null && icon != null) 52.dp else 0.dp))
+        }
         Switch(
             checked = on,
             onCheckedChange = { if (enabled) set(it) },
             enabled = enabled,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
+                checkedThumbColor = Vela.onAccent(dark),
                 checkedTrackColor = Vela.accent(dark),
                 checkedBorderColor = Vela.accent(dark),
-                uncheckedThumbColor = if (dark) Color(0xFF94A3B8) else Color.White,
+                uncheckedThumbColor = if (dark) Vela.muted(true) else Color.White,
                 uncheckedTrackColor = Vela.chip(dark),
                 uncheckedBorderColor = if (dark) Color(0xFF334155) else Color(0xFFCBD5E1),
                 disabledCheckedTrackColor = Vela.accent(dark).copy(alpha = 0.45f),
@@ -477,13 +479,13 @@ fun <T> PickRow(title: String, icon: ImageVector?, color: Long, value: T, option
     // With big text the name and the value don't both fit on one line (it broke "Distance units"
     // letter by letter), so the value goes on its own line under the name.
     if (LocalDensity.current.fontScale > 1.15f) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 54.dp).tap { open = true }.padding(horizontal = 16.dp, vertical = 8.dp),
+        Column(Modifier.fillMaxWidth().heightIn(min = 58.dp).tap { open = true }.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SettingLabel(title, icon, color)
-            picker(Modifier.padding(start = if (icon != null) 44.dp else 0.dp))
+            picker(Modifier.padding(start = if (icon != null) 52.dp else 0.dp))
         }
     } else {
-        Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).tap { open = true }.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).tap { open = true }.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             SettingLabel(title, icon, color, Modifier.weight(1f))
             picker(Modifier)
         }
@@ -491,7 +493,7 @@ fun <T> PickRow(title: String, icon: ImageVector?, color: Long, value: T, option
 }
 
 @Composable
-private fun RowDivider() = HorizontalDivider(Modifier.padding(start = 60.dp), color = Vela.border(LocalDark.current))
+private fun RowDivider() = HorizontalDivider(Modifier.padding(start = 68.dp, end = 16.dp), color = Vela.border(LocalDark.current).copy(alpha = 0.55f))
 
 @Composable
 private fun SettingsMenu(open: (SettingsScreen) -> Unit) {
@@ -500,36 +502,52 @@ private fun SettingsMenu(open: (SettingsScreen) -> Unit) {
     @Composable
     fun item(sc: SettingsScreen, detail: String?, value: String?, icon: ImageVector, color: Long, last: Boolean = false) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 66.dp)
+            Modifier.fillMaxWidth().heightIn(min = 68.dp)
                 .testTag("settings_row_${sc.name.lowercase()}")
                 .tap { open(sc) }
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TintedIconBadge(icon, color, size = 38.dp, iconSize = 20.dp)
+            TintedIconBadge(icon, color)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(sc.title, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText)
-                if (detail != null) Text(detail, fontSize = KType.subheadline, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(sc.title, fontSize = KType.body, fontWeight = FontWeight.Medium, color = primaryText)
+                if (detail != null) Text(detail, fontSize = KType.caption, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (value != null) Text(value, fontSize = KType.subheadline, color = secondaryText)
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = secondaryText)
+            if (value != null) {
+                if (sc == SettingsScreen.WAZE) {
+                    // The Waze switch state as a soft tinted status pill, next to the chevron.
+                    val tint = if (s.wazeOn) iconBadgeTint(0x16A34AL, dark) else Vela.muted(dark)
+                    Row(
+                        Modifier.clip(CircleShape).background(tint.copy(alpha = if (dark) 0.18f else 0.12f))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(tint))
+                        Text(value, fontSize = KType.caption2, fontWeight = FontWeight.Medium, color = tint)
+                    }
+                } else {
+                    Text(value, fontSize = KType.caption, color = secondaryText)
+                }
+            }
+            Icon(Icons.Rounded.ChevronRight, null, tint = secondaryText.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
         }
-        if (!last) HorizontalDivider(Modifier.padding(start = 68.dp), color = Vela.border(dark))
+        if (!last) RowDivider()
     }
     // Things for the drive first, the app's own bits after.
     SettingsGroup("While driving") {
-        item(SettingsScreen.DRIVING, "Routes, tolls", null, Icons.Filled.DirectionsCar, 0x3B82F6)
-        item(SettingsScreen.CAMERAS, "Warnings and map", null, Icons.Filled.PhotoCamera, 0xDC2626)
+        item(SettingsScreen.DRIVING, "Routes, tolls", null, Icons.Rounded.DirectionsCar, 0x3B82F6)
+        item(SettingsScreen.CAMERAS, "Warnings, cameras", null, Icons.Rounded.Speed, 0xEF4444)
         item(SettingsScreen.WAZE, if (WazeAlert.Kind.POLICE in Waze.shares) "Police, crashes" else "Closures, hazards",
-            if (s.wazeOn) "On" else "Off", Icons.Filled.Warning, 0x7C3AED, last = true)
+            if (s.wazeOn) "On" else "Off", Icons.Rounded.WarningAmber, 0x7C3AED, last = true)
     }
     SettingsGroup("The app") {
-        item(SettingsScreen.MAP, "Theme, units, zoom", null, Icons.Filled.Map, 0x334155)
-        item(SettingsScreen.PLACES, null, null, Icons.Filled.Home, 0x16A34A)
-        item(SettingsScreen.OFFLINE, "The map with no signal", OfflineMaps.rows.size.takeIf { it > 0 }?.toString(), Icons.Filled.Download, 0x3B82F6)
-        item(SettingsScreen.PRIVACY, null, if (s.noGoogle) "No Google" else null, Icons.Filled.Lock, 0x475569)
-        item(SettingsScreen.ABOUT, Phone.appVersion.substringBefore(" ("), null, Icons.Filled.Info, 0x64748B, last = true)
+        item(SettingsScreen.APPEARANCE, "Material You, map style", null, Icons.Rounded.Palette, 0x9333EA)
+        item(SettingsScreen.MAP, "Theme, units", null, Icons.Rounded.Map, 0x0891B2)
+        item(SettingsScreen.PLACES, null, null, Icons.Rounded.Home, 0x16A34A)
+        item(SettingsScreen.PRIVACY, null, if (s.noGoogle) "No Google" else null, Icons.Rounded.Lock, 0x475569)
+        item(SettingsScreen.ABOUT, Phone.appVersion.substringBefore(" ("), null, Icons.Rounded.Info, 0x64748B, last = true)
     }
 }
 
@@ -544,11 +562,6 @@ private fun DrivingSettings() {
     SettingsGroup(footer = if (isIos) "The next turn on the lock screen and in the Dynamic Island while you drive."
         else "The next turn in a notification while you drive. Turned off, Android still shows one small silent line while LancNav is guiding you.") {
         ToggleRow("Notifications", Icons.Filled.Notifications, 0x7C3AED, s.notifications) { s.notifications = it }
-    }
-    SettingsGroup(footer = "With LancNav open and no route, the driving view comes up by itself once you're going faster than about 10 mph, " +
-        "with cameras, the speed limit and the road's name. It goes back to the map after a couple of minutes parked. " +
-        "Turn this off if you're often a passenger.") {
-        ToggleRow("Driving view when I set off", Icons.Filled.DirectionsCar, 0x3B82F6, s.autoDrive) { s.autoDrive = it }
     }
     SettingsGroup("Voice") {
         ToggleRow("Voice guidance", Icons.AutoMirrored.Filled.VolumeUp, 0x3B82F6, s.voice) {
@@ -566,14 +579,78 @@ private fun CameraSettings() {
         RowDivider()
         ToggleRow("Say when I'm over the speed limit", Icons.Filled.Speed, 0xEA580C, s.speedingAlert) { s.speedingAlert = it }
     }
-    SettingsGroup("Show on the map and route", "Camera locations come from OpenStreetMap, and speed and red light cameras from Waze's map too. General surveillance cameras are not necessarily plate readers and are shown only on the map. Some countries, like France and Germany, don't allow warnings of speed cameras, so check before you turn the voice on there.") {
+    SettingsGroup("Show on the map and route", "Camera locations come from OpenStreetMap, and speed and red light cameras from Waze's map too. General surveillance cameras are not necessarily plate readers and are shown only on the map. These cameras and speed warnings work separately from Waze reports, and stay on when Waze reports are off. Some countries, like France and Germany, don't allow warnings of speed cameras, so check before you turn the voice on there.") {
         ToggleRow("Speed cameras", Icons.Filled.PhotoCamera, 0xDC2626, s.speedCameras) { s.speedCameras = it }
         RowDivider()
         ToggleRow("Red light cameras", Icons.Filled.Traffic, 0xC62828, s.redLightCameras) { s.redLightCameras = it }
         RowDivider()
         ToggleRow("Surveillance cameras", Icons.Filled.Videocam, 0x16A34A, s.surveillanceCameras) { s.surveillanceCameras = it }
         RowDivider()
-        ToggleRow("License plate cameras", Icons.Filled.Pin, 0x6B7280, s.plateCameras) { s.plateCameras = it }
+        ToggleRow("License plate cameras (Flock)", Icons.Filled.Pin, 0x6B7280, s.plateCameras) { s.plateCameras = it }
+    }
+}
+
+@Composable
+private fun AppearanceSettings() {
+    val s = AppSettings
+    val active = LocalMapStyle.current
+    var picker by remember { mutableStateOf(false) }
+    fun choose(mode: MapStyleMode) {
+        s.mapStyle = mode
+        s.autoMapStyle = false
+        picker = false
+    }
+    SettingsGroup {
+        ToggleRow("Material You dynamic color", Icons.Filled.Palette, 0x7C3AED, s.materialYou,
+            subtitle = "Wallpaper colors apply to buttons, switches, cards, and sheets") { s.materialYou = it }
+        RowDivider()
+        ToggleRow("Automatic Map Style", Icons.Filled.Contrast, 0x334155, s.autoMapStyle) { s.autoMapStyle = it }
+        RowDivider()
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 72.dp).testTag("map_style_picker").tap { picker = true }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TintedIconBadge(Icons.Rounded.Map, 0x0891B2)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    if (s.autoMapStyle) active.label else "Manual style selection (${s.mapStyle.label})",
+                    fontSize = KType.body, fontWeight = FontWeight.SemiBold, color = primaryText,
+                )
+                Text("Current: ${active.label} - ${active.description} (Tap to switch)",
+                    fontSize = KType.caption, color = secondaryText)
+            }
+            Icon(Icons.Filled.UnfoldMore, null, tint = secondaryText, modifier = Modifier.size(20.dp))
+        }
+    }
+    SettingsGroup(footer = "Automatic mode follows the time of day and the Theme setting. Choosing a style here switches to manual mode.") {
+        Text("Automatic mode switches between Day 3D, Dusk Slate, and Night 3D. Manual mode keeps the selected map style.",
+            fontSize = KType.caption, color = secondaryText, modifier = Modifier.padding(16.dp))
+    }
+    if (picker) {
+        AlertDialog(
+            onDismissRequest = { picker = false },
+            title = { Text("Map Style") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MapStyleMode.entries.forEach { mode ->
+                        val selected = active == mode
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).tap { choose(mode) }.padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = selected, onClick = { choose(mode) })
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text(mode.label, fontSize = KType.body, fontWeight = FontWeight.SemiBold, color = primaryText)
+                                Text(mode.description, fontSize = KType.caption, color = secondaryText)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ picker = false }) { Text("Close") } },
+        )
     }
 }
 
@@ -586,13 +663,6 @@ private fun MapSettings() {
         PickRow("Distance units", Icons.Filled.Straighten, 0x0891B2, s.units, UnitsMode.entries.toList(), { it.label }) { s.units = it }
         RowDivider()
         ToggleRow("Parking button on the map", Icons.Filled.LocalParking, 0x3B82F6, s.parkingButton) { s.parkingButton = it }
-    }
-    SettingsGroup(header = "While driving",
-        footer = "LancNav still zooms in for turns and out on long roads. Closer shows the streets bigger; Wider shows more road ahead. Normal is the default.") {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SettingLabel("Map zoom while driving", Icons.Filled.ZoomIn, 0x3B82F6)
-            Segmented(MapZoom.entries.toList(), s.mapZoom, { it.title }) { s.mapZoom = it }
-        }
     }
 }
 
@@ -727,29 +797,30 @@ fun WazeConnectionGroup() {
     }
 }
 
-/** Settings › Road alerts: which live Waze reports to show and warn about. */
+/** Settings › Waze reports: which live Waze reports to show and warn about. */
 @Composable
 private fun WazeSettings() {
     val s = AppSettings
-    var remembered by remember { mutableIntStateOf(WazeHistory.all.size) }
-    var confirmClear by remember { mutableStateOf(false) }
     val kinds = listOf(
-        WazeAlert.Kind.POLICE to "Police and mobile speed traps", WazeAlert.Kind.ACCIDENT to "Crashes",
-        WazeAlert.Kind.HAZARD to "Hazards (stopped cars, objects, potholes)", WazeAlert.Kind.WEATHER to "Weather (fog, ice, flooding)",
-        WazeAlert.Kind.ROADWORKS to "Roadworks", WazeAlert.Kind.CLOSURE to "Road closures", WazeAlert.Kind.JAM to "Traffic jams reported by drivers",
+        Triple(WazeAlert.Kind.POLICE, "Police & speed traps", null),
+        Triple(WazeAlert.Kind.ACCIDENT, "Crashes", null),
+        Triple(WazeAlert.Kind.HAZARD, "Road hazards", "Stopped cars, objects, potholes"),
+        Triple(WazeAlert.Kind.WEATHER, "Weather", "Fog, ice, flooding"),
+        Triple(WazeAlert.Kind.ROADWORKS, "Construction", null),
+        Triple(WazeAlert.Kind.CLOSURE, "Road closures", null),
+        Triple(WazeAlert.Kind.JAM, "Traffic jams", null),
     )
-    val ages = listOf(30 to "30 minutes", 60 to "1 hour", 120 to "2 hours", 240 to "4 hours", 0 to "Keep them all")
     SettingsGroup(footer = if (s.noGoogle) "Off while \"Use LancNav without Google\" is on, since Waze belongs to Google."
-        else "LancNav asks Waze for drivers' reports the way the Waze app does, for the map on screen and along your route, with an anonymous account Waze makes for it (no name, email or phone). Closures also come from the Waze live map. Waze sees roughly where you are, anonymously. It doesn't allow other apps to do this, so it may stop working one day.") {
+        else "Pulls live driver reports and closures anonymously from Waze (no account info shared). Uses your approximate location and may change if Waze updates its feed.") {
         ToggleRow("Use Waze reports", null, 0, s.waze, enabled = !s.noGoogle) { s.waze = it }
     }
     if (s.wazeOn) {
         val dark = LocalDark.current
         SettingsGroup("Show and warn about") {
             // Only what Waze still shares: no switches that can't do anything.
-            kinds.filter { it.first in Waze.shares }.forEachIndexed { i, (k, label) ->
-                if (i > 0) HorizontalDivider(Modifier.padding(start = 52.dp), color = Vela.border(dark))
-                ToggleRow(label, null, 0, k in s.wazeKinds, leading = { WazeBadge(k, 26.dp) }) { on ->
+            kinds.filter { it.first in Waze.shares }.forEachIndexed { i, (k, label, subtitle) ->
+                if (i > 0) RowDivider()
+                ToggleRow(label, null, 0, k in s.wazeKinds, subtitle = subtitle, leading = { WazeSettingBadge(k) }) { on ->
                     s.wazeKinds = if (on) s.wazeKinds + k else s.wazeKinds - k
                 }
             }
@@ -758,30 +829,32 @@ private fun WazeSettings() {
             ToggleRow("Show reports on the map", null, 0, s.wazeOnMap) { s.wazeOnMap = it }
             HorizontalDivider(color = Vela.border(dark))
             ToggleRow("Chime and say them while navigating", null, 0, s.wazeVoice) { s.wazeVoice = it }
-            HorizontalDivider(color = Vela.border(dark))
-            PickRow("Ignore reports older than", null, 0, s.wazeMaxAge, ages.map { it.first }, { v -> ages.first { it.first == v }.second }) { s.wazeMaxAge = it }
-        }
-        if (WazeAlert.Kind.POLICE in Waze.shares) {
-            SettingsGroup(footer = "Risk score: low, medium or high for the road ahead (counting reports made at this time of day most), from the Waze reports LancNav remembers on this phone, for 90 days and never anywhere else.") {
-                ToggleRow("Police risk score while driving", null, 0, s.policeRisk) { s.policeRisk = it }
-                HorizontalDivider(color = Vela.border(dark))
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                    Text("Police reports remembered", fontSize = KType.body, color = primaryText, modifier = Modifier.weight(1f))
-                    Text("$remembered", color = secondaryText)
-                }
-                if (remembered > 0) {
-                    HorizontalDivider(color = Vela.border(dark))
-                    Text("Forget them all", fontSize = KType.body, color = Vela.closed, modifier = Modifier.fillMaxWidth().tap { confirmClear = true }.padding(16.dp))
-                }
-            }
         }
     }
-    if (confirmClear) {
-        AlertDialog(onDismissRequest = { confirmClear = false },
-            text = { Text("Forget the $remembered police reports LancNav remembered? The risk score starts again from nothing.") },
-            confirmButton = { TextButton({ WazeHistory.clear(); remembered = 0; confirmClear = false }) { Text("Forget them", color = Vela.closed) } },
-            dismissButton = { TextButton({ confirmClear = false }) { Text("Cancel") } })
+}
+
+/** Circular tinted badge for a Waze report kind in settings: soft tinted circle with a rounded icon. */
+@Composable
+private fun WazeSettingBadge(kind: WazeAlert.Kind) {
+    val icon = when (kind) {
+        WazeAlert.Kind.POLICE -> Icons.Rounded.LocalPolice
+        WazeAlert.Kind.ACCIDENT -> Icons.Rounded.CarCrash
+        WazeAlert.Kind.HAZARD -> Icons.Rounded.Warning
+        WazeAlert.Kind.WEATHER -> Icons.Rounded.Thunderstorm
+        WazeAlert.Kind.ROADWORKS -> Icons.Rounded.Construction
+        WazeAlert.Kind.CLOSURE -> Icons.Rounded.Block
+        WazeAlert.Kind.JAM -> Icons.Rounded.Traffic
     }
+    val color = when (kind) {
+        WazeAlert.Kind.POLICE -> 0x3B82F6L
+        WazeAlert.Kind.ACCIDENT -> 0xDC2626L
+        WazeAlert.Kind.HAZARD -> 0xF59E0BL
+        WazeAlert.Kind.WEATHER -> 0x06B6D4L
+        WazeAlert.Kind.ROADWORKS -> 0xF97316L
+        WazeAlert.Kind.CLOSURE -> 0xDC2626L
+        WazeAlert.Kind.JAM -> 0xEF4444L
+    }
+    TintedIconBadge(icon, color)
 }
 
 // Layers
@@ -820,7 +893,7 @@ fun LayersSheet(liveCount: Int? = null, close: () -> Unit) {
             tiles += { LayerTile("Surveillance", s.surveillanceCameras, { ic(Icons.Filled.Videocam) }) { s.surveillanceCameras = !s.surveillanceCameras } }
             // Waze belongs to Google: with "Use ApexNav without Google" on, its tiles would do nothing, so they're left out.
             if (!s.noGoogle) tiles += {
-                LayerTile("Road alerts", s.wazeOn && s.wazeOnMap, { WazeBadge(if (WazeAlert.Kind.POLICE in Waze.shares) WazeAlert.Kind.POLICE else WazeAlert.Kind.CLOSURE, 34.dp) }) {
+                LayerTile("Waze reports", s.wazeOn && s.wazeOnMap, { WazeBadge(if (WazeAlert.Kind.POLICE in Waze.shares) WazeAlert.Kind.POLICE else WazeAlert.Kind.CLOSURE, 34.dp) }) {
                     if (s.waze && s.wazeOnMap) s.wazeOnMap = false else { s.waze = true; s.wazeOnMap = true }
                 }
             }

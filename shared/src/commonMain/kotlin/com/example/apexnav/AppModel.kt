@@ -42,26 +42,19 @@ data class Category(val label: String, val icon: ImageVector, val query: String)
     }
 }
 
-/** Directions to one place: routes for every mode, the one picked, and where from. */
+/** Directions to one place: the driving routes, the one picked, and where from. */
 data class DirectionsState(
     val destination: Place,
     /** True when the trip goes from the place back to you. */
     val reversed: Boolean = false,
-    val mode: TravelMode,
+    /** Kept for the car screen; trips are driving-only now. */
+    val mode: TravelMode = TravelMode.DRIVE,
     val routes: Map<TravelMode, List<Route>> = emptyMap(),
     val loading: Set<TravelMode> = emptySet(),
     val errors: Map<TravelMode, String> = emptyMap(),
     val selected: Int = 0,
     /** Places to stop at on the way, in order. */
     val stops: List<Place> = emptyList(),
-    /** The Transit tab is showing (its trips come from Transitous, not the road routers). */
-    val transit: Boolean = false,
-    val trips: List<TransitTrip>? = null,
-    val tripsError: String? = null,
-    /** Null for "leave now". */
-    val transitTime: Long? = null,
-    val arriveBy: Boolean = false,
-    val trip: Int = 0,
     /** Somewhere else to start from instead of where you are (GitHub #55): to look at a trip, not drive it. */
     val origin: Place? = null,
     /** Spots on roads tapped to avoid, with the roads' names. */
@@ -78,9 +71,8 @@ data class DirectionsState(
 ) {
     /** Just looking: the trip doesn't start where you are, so there's no Go. */
     val previewOnly: Boolean get() = reversed || origin != null
-    val current: List<Route> get() = if (transit) emptyList() else routes[mode] ?: emptyList()
+    val current: List<Route> get() = routes[mode] ?: emptyList()
     val route: Route? get() = current.getOrNull(selected) ?: current.firstOrNull()
-    val pickedTrip: TransitTrip? get() = if (transit) trips?.let { it.getOrNull(trip) ?: it.firstOrNull() } else null
 }
 
 /** A road tapped on the planned route, waiting for "Avoid" or "Cancel". */
@@ -105,8 +97,6 @@ class AppModel {
     var onCar by mutableStateOf(false)
     /** Goes up each time the Settings tab is tapped while already on it: the page goes back to its main list. */
     var settingsHome by mutableStateOf(0)
-    /** Set to open Settings on one of its pages ("offline"); Settings clears it. */
-    var settingsOpen by mutableStateOf<String?>(null)
     var detent by mutableStateOf(SheetDetent.HALF)
     var openNowOnly by mutableStateOf(false)
     var rating4Only by mutableStateOf(false)
@@ -117,8 +107,6 @@ class AppModel {
     var tab by mutableStateOf(AppTab.MAP)
     /** Live Waze reports in view, for the "Live from Waze" chip; null until Waze answers. */
     var wazeLiveCount by mutableStateOf<Int?>(null)
-    /** The police risk around you (0 to 100), for the chip on the map. */
-    var areaRisk by mutableStateOf<Int?>(null)
     /** A Waze report tapped on the map, shown in a small card. */
     var wazeInfo by mutableStateOf<WazeAlert?>(null)
     var surveillanceInfo by mutableStateOf<SurveillanceCamera?>(null)
@@ -144,8 +132,6 @@ class AppModel {
     var browseLook by mutableStateOf(MapLook.NORTH)
     /** Whether the browse map is following you in 3D or 2D; dragging the map stops it. */
     var browseFollowing by mutableStateOf(false)
-    /** Street View opened from a place. */
-    var streetView by mutableStateOf<StreetViewRequest?>(null)
     /** The driving view with no route, switched to by itself when you set off (null when not driving). */
     var cruise by mutableStateOf<Cruise?>(null)
     /** When fast driving with no route began, for switching to the driving view after a few seconds. */
@@ -167,8 +153,6 @@ class AppModel {
     /** Moves the nav arrow and camera every frame between GPS fixes. */
     val glide = NavGlide().also { g -> g.cruiseFollowing = { browseFollowing } }
     private var routesRequest = 0
-    private var transitRequest = 0
-    private var transitLoadedAt = 0L
     private var searchTask: Job? = null
 
     init {
@@ -186,11 +170,10 @@ class AppModel {
         settings.trip = null
         selected = null
         results = emptyList()
-        directions = DirectionsState(destination = t.destination, mode = TravelMode.entries.firstOrNull { it.raw == t.mode } ?: TravelMode.DRIVE,
-            stops = t.stops)
+        directions = DirectionsState(destination = t.destination, stops = t.stops)
         detent = SheetDetent.PEEK
         autoStart = true
-        loadAllModes()
+        requestRoutes()
     }
 
     /** Straight to driving there (from a car's screen): the route is worked out and the trip starts by itself. */
@@ -199,10 +182,10 @@ class AppModel {
         resumeOffer = null
         selected = null
         results = emptyList()
-        directions = DirectionsState(destination = place, mode = TravelMode.DRIVE)
+        directions = DirectionsState(destination = place)
         detent = SheetDetent.PEEK
         autoStart = true
-        loadAllModes()
+        requestRoutes()
     }
 
     fun dismissResume() {
@@ -571,10 +554,10 @@ class AppModel {
     fun openDirections(place: Place) {
         if (resumeOffer != null) dismissResume()
         autoStart = false
-        directions = DirectionsState(destination = place, mode = TravelMode.DRIVE)
+        directions = DirectionsState(destination = place)
         // Map first (Matteo, 2026-11-22): the panel starts small, showing just the picked route and Go.
         detent = SheetDetent.PEEK
-        loadAllModes()
+        requestRoutes()
     }
 
     fun closeDirections() {
@@ -585,16 +568,9 @@ class AppModel {
     }
 
     fun reverseDirections() {
-        edit { it.copy(reversed = !it.reversed, routes = emptyMap(), selected = 0, trips = null, trip = 0,
+        edit { it.copy(reversed = !it.reversed, routes = emptyMap(), selected = 0,
             avoid = emptyList(), avoidNames = emptyList(), beforeAvoid = null) }
-        loadAllModes()
-    }
-
-    fun setMode(m: TravelMode) {
-        // For this trip only.
-        if (directions?.transit == true) detent = SheetDetent.PEEK
-        edit { it.copy(transit = false, mode = m, selected = 0) }
-        frameRoute()
+        requestRoutes()
     }
 
     fun addStop(p: Place) {
@@ -611,29 +587,19 @@ class AppModel {
         reloadRoutes()
     }
 
-    /** 0 leave now, 1 depart at, 2 arrive by. */
-    fun setTransitTime(kind: Int, atMillis: Long) {
-        edit { it.copy(transitTime = if (kind == 0) null else atMillis, arriveBy = kind == 2) }
-        loadTransit()
-    }
-
-    fun showTransit() {
-        edit { it.copy(transit = true) }
-        // Trains and buses come as a list to pick from, so the panel opens up to show it.
-        detent = SheetDetent.HALF
-        // "Leave now" times found a while ago may have left already: look again.
-        if (directions?.transitTime == null && nowMillis() - transitLoadedAt > 120_000) loadTransit()
+    /** Picks one of the driving routes, brings it to the front and keeps all the choices in view. */
+    fun selectRoute(i: Int) {
+        val d = directions ?: return
+        if (i !in d.current.indices) return
+        edit { it.copy(selected = i) }
         frameRoute()
+        mapTick++
     }
-
-    fun selectTrip(i: Int) { edit { it.copy(trip = i) }; frameRoute() }
-
-    fun selectRoute(i: Int) { edit { it.copy(selected = i) }; mapTick++ }
 
     fun reloadRoutes() {
         if (directions == null) return
-        edit { it.copy(routes = emptyMap(), errors = emptyMap(), selected = 0, avoid = emptyList(), avoidNames = emptyList(), beforeAvoid = null) }
-        loadAllModes()
+        edit { it.copy(routes = emptyMap(), errors = emptyMap(), selected = 0, avoid = emptyList(), avoidNames = emptyList(), beforeAvoid = null, slow = false) }
+        requestRoutes()
     }
 
     /**
@@ -665,13 +631,11 @@ class AppModel {
     var pickingOrigin by mutableStateOf(false)
     /** Waze reports found along the route being planned, shown as icons on it before you go. */
     var routeReports by mutableStateOf<List<WazeAlert>>(emptyList())
-    /** The place whose Reviews tab to open (its stars were tapped). */
-    var showReviews by mutableStateOf<String?>(null)
 
     /** The road under a tap on the planned route, to ask whether to avoid it. */
     fun askAvoid(tap: LatLng) {
         val d = directions ?: return
-        if (d.transit || d.mode != TravelMode.DRIVE) return
+        if (d.mode != TravelMode.DRIVE) return
         val r = d.route ?: return
         val hit = Geo.project(tap, r.polyline)
         if (hit.offset >= 60) return
@@ -718,14 +682,15 @@ class AppModel {
         frameRoute()
     }
 
-    private fun loadAllModes() {
+    /** Finds up to three driving routes; the fastest comes first and is picked. */
+    private fun requestRoutes() {
         val d = directions ?: return
         val me = d.origin?.location ?: userLatLng
         if (me == null) {
             val why = if (location.denied) LOCATION_OFF_TEXT
             else if (location.systemOff) "Location is off on this phone. Turn it on in Settings to get directions from where you are."
             else "Waiting for your location…"
-            edit { it.copy(errors = TravelMode.entries.associateWith { why }, tripsError = why, trips = emptyList()) }
+            edit { it.copy(errors = mapOf(TravelMode.DRIVE to why), loading = emptySet(), slow = false) }
             if (!location.denied) {
                 location.start()
                 scope.launch {
@@ -740,7 +705,7 @@ class AppModel {
         if (!Connectivity.online) {
             val why = NO_SIGNAL_TEXT
             routesRequest++
-            edit { it.copy(loading = emptySet(), errors = TravelMode.entries.associateWith { why }, tripsError = why, trips = emptyList()) }
+            edit { it.copy(loading = emptySet(), errors = mapOf(TravelMode.DRIVE to why), slow = false) }
             val id = d.destination.id
             scope.launch {
                 snapshotFlow { Connectivity.online }.first { it }
@@ -756,131 +721,67 @@ class AppModel {
         // Already driving (asked at a red light, say): no route that starts with a U-turn.
         val moving = location.last?.let { l -> if (l.speed >= 4 && l.courseKnown) l.course else null }
         val heading = if (d.previewOnly) null else moving
-        // The way of travel that is showing goes first; the others start once it has answered (or
-        // after 20 s), so a long trip's three answers are not all worked through at once.
-        val first = kotlinx.coroutines.CompletableDeferred<Unit>()
         // A phone can say it's online with almost no signal (one bar, a dead car park, Wi-Fi with no
         // internet): then the answers just don't come. After 10 s the card says the signal looks weak.
-        edit { it.copy(slow = false) }
+        edit { it.copy(slow = false, loading = setOf(TravelMode.DRIVE), errors = it.errors - TravelMode.DRIVE) }
         scope.launch {
             delay(10_000)
-            if (routesRequest != req || directions?.mode !in (directions?.loading ?: emptySet())) return@launch
+            if (routesRequest != req || TravelMode.DRIVE !in (directions?.loading ?: emptySet())) return@launch
             edit { it.copy(slow = true) }
             // Then a tiny check that the internet answers at all. Nothing within 6 s: say "No signal"
             // now rather than spin on, and look again by itself every 15 s.
             val answered = com.example.apexnav.core.deadline(6.0) { com.example.apexnav.core.Http.getOrNull("https://routing.openstreetmap.de/") } != null
-            val m = directions?.mode ?: return@launch
-            if (answered || routesRequest != req || m !in (directions?.loading ?: emptySet())) return@launch
+            if (answered || routesRequest != req || TravelMode.DRIVE !in (directions?.loading ?: emptySet())) return@launch
             klog("ApexNavTrace", "routes: no answer from the internet after 16 s, showing No signal")
-            edit { it.copy(loading = it.loading - m, errors = it.errors + (m to NO_SIGNAL_TEXT), slow = false) }
+            edit { it.copy(loading = emptySet(), errors = it.errors + (TravelMode.DRIVE to NO_SIGNAL_TEXT), slow = false) }
             val id = d.destination.id
             delay(15_000)
             if (routesRequest == req && directions?.destination?.id == id && directions?.routes?.values?.all { it.isEmpty() } != false) reloadRoutes()
         }
-        for (m in TravelMode.entries.sortedBy { it != d.mode }) {
-            edit { it.copy(loading = it.loading + m) }
-            scope.launch {
-                if (m != d.mode) kotlinx.coroutines.withTimeoutOrNull(20_000) { first.await() }
-                val started = nowMillis()
-                // A cap, so a weak or dropped connection can't leave it loading for ever: 30 s for the
-                // way of travel on screen (a long trip answers in well under 15 s), 60 s for the others.
-                var timedOut = false
-                val r = kotlinx.coroutines.withTimeoutOrNull(if (m == d.mode) 30_000L else 60_000L) {
-                    runCatching {
-                        Directions.routes(from, to, m, hw, tolls, google, via, if (m == TravelMode.DRIVE) heading else null, alternatives = true)
-                    }.getOrElse { Directions.Result(emptyList(), it.message) }
-                } ?: Directions.Result(emptyList(), null).also { timedOut = true }
-                val noSignal = r.routes.isEmpty() && r.reason == null && (timedOut || !Connectivity.online || looksOffline(r.error))
-                if (m == d.mode) first.complete(Unit)
-                klog("ApexNavTrace", "routes $m: ${r.routes.size} in ${nowMillis() - started} ms (${Directions.note(m)})")
-                if (directions?.destination?.id != d.destination.id || routesRequest != req) return@launch
-                edit {
-                    var e = it.errors
-                    // Why, when ApexNav can tell (too far, no road all the way, offline); otherwise the plain words.
-                    if (r.routes.isEmpty()) e = e + (m to if (noSignal) NO_SIGNAL_TEXT else Connectivity.explain(r.reason
-                        ?: if (r.error == "No route found.") "No route found." else "Couldn't get a route just now. Try again in a moment."))
-                    // The fastest first, so it's the one picked (a bike route marked "Slower route" was picked
-                    // while one 5 min faster sat below it).
-                    it.copy(loading = it.loading - m, routes = it.routes + (m to r.routes.sortedBy { x -> x.durationSeconds }), errors = e,
-                        slow = if (m == it.mode) false else it.slow)
-                }
-                // No signal on the way of travel on screen: look again by itself every 15 s while
-                // this trip's card is open with nothing on it, until the signal comes back.
-                if (noSignal && m == d.mode) {
-                    val id = d.destination.id
-                    scope.launch {
-                        delay(15_000)
-                        if (Connectivity.online && routesRequest == req && directions?.destination?.id == id && directions?.routes?.values?.all { it.isEmpty() } != false) reloadRoutes()
-                    }
-                }
-                if (m == directions?.mode) {
-                    frameRoute()
-                    if (autoStart && r.routes.isNotEmpty()) {
-                        autoStart = false
-                        startNavigation()
-                    }
-                }
-            }
-        }
-        loadTransit()
-    }
-
-    /** Transit trips for the current trip, leaving now or at the picked time. */
-    fun loadTransit() {
-        val d = directions ?: return
-        val me = d.origin?.location ?: userLatLng ?: return
-        transitLoadedAt = nowMillis()
-        // A new request either way, so one still loading can't put back trips without the stops.
-        transitRequest++
-        // The planner can't go via stops: rather say so than show trains for a different trip.
-        if (d.stops.isNotEmpty()) {
-            edit { it.copy(trips = emptyList(), tripsError = "Public transport can't go via stops. Remove the stops to see trains and buses.") }
-            return
-        }
-        val (from, to) = if (d.reversed) d.destination.location to me else me to d.destination.location
-        val destId = d.destination.id
-        val req = transitRequest
-        edit { it.copy(trips = null, tripsError = null, trip = 0) }
         scope.launch {
-            try {
-                val trips = Transitous.plan(from, to, d.transitTime, d.arriveBy)
-                if (directions?.destination?.id != destId || transitRequest != req) return@launch
-                edit { it.copy(trips = trips, tripsError = if (trips.isEmpty()) "No transit trips found here." else null) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (directions?.destination?.id != destId || transitRequest != req) return@launch
-                edit { it.copy(trips = emptyList(), tripsError = Connectivity.explain("Couldn't reach the transit planner.")) }
+            val started = nowMillis()
+            // A cap, so a weak or dropped connection can't leave it loading for ever.
+            var timedOut = false
+            val r = kotlinx.coroutines.withTimeoutOrNull(30_000L) {
+                runCatching {
+                    Directions.routes(from, to, TravelMode.DRIVE, hw, tolls, google, via, heading, alternatives = true)
+                }.getOrElse { Directions.Result(emptyList(), it.message) }
+            } ?: Directions.Result(emptyList(), null).also { timedOut = true }
+            val noSignal = r.routes.isEmpty() && r.reason == null && (timedOut || !Connectivity.online || looksOffline(r.error))
+            klog("ApexNavTrace", "routes DRIVE: ${r.routes.size} in ${nowMillis() - started} ms (${Directions.note(TravelMode.DRIVE)})")
+            if (directions?.destination?.id != d.destination.id || routesRequest != req) return@launch
+            // Fastest first, at most three choices, so one is picked and the others sit below it.
+            val found = r.routes.sortedBy { x -> x.durationSeconds }.take(3)
+            edit {
+                // Why, when ApexNav can tell (too far, no road all the way, offline); otherwise the plain words.
+                val e = if (found.isEmpty()) mapOf(TravelMode.DRIVE to if (noSignal) NO_SIGNAL_TEXT else Connectivity.explain(r.reason
+                    ?: if (r.error == "No route found.") "No route found." else "Couldn't get a route just now. Try again in a moment.")) else emptyMap()
+                it.copy(loading = emptySet(), routes = mapOf(TravelMode.DRIVE to found), errors = e, selected = 0, slow = false)
             }
-            if (directions?.transit == true) frameRoute()
+            // No signal: look again by itself every 15 s while this trip's card is open with nothing on it.
+            if (noSignal) {
+                val id = d.destination.id
+                scope.launch {
+                    delay(15_000)
+                    if (Connectivity.online && routesRequest == req && directions?.destination?.id == id && directions?.routes?.values?.all { it.isEmpty() } != false) reloadRoutes()
+                }
+            }
+            frameRoute()
+            if (autoStart && found.isNotEmpty()) {
+                autoStart = false
+                startNavigation()
+            }
         }
     }
 
     fun frameRoute() {
-        directions?.pickedTrip?.let { t ->
-            if (t.path.size >= 2) frame(t.path, bottomFraction = 0.42f)
-            mapTick++
-            return
-        }
         val d = directions ?: run { mapTick++; return }
         val r = d.route ?: run { mapTick++; return }
-        // Every route in view (the grey ones too), so picking another one doesn't make the map jump.
+        // Every route in view (the muted ones too), so picking another one keeps all the choices visible.
         val all = if (nav == null) d.current.flatMap { it.polyline } else r.polyline
         // The slim one-row top bar when there are no stops and you start where you are; the full box otherwise.
         val top = if (d.stops.isEmpty() && d.origin == null) 120 else 170 + d.stops.size * 42
-        frame(all.ifEmpty { r.polyline }, bottomFraction = 0.34f, top = top)
-    }
-
-    /** Police risk within about a kilometre of you, from remembered and live Waze police reports. */
-    fun updateAreaRisk(live: List<WazeAlert>) {
-        val fix = location.last
-        if (!settings.wazeOn || !settings.policeRisk || !settings.wazePolice || location.reducedAccuracy || fix == null ||
-            fix.accuracy > 200 || fix.ageMs > 120_000) { areaRisk = null; return }
-        val here = fix.coord
-        val d = 0.0096 / max(cos(here.lat * PI / 180), 0.2) * 0.62
-        val line = listOf(LatLng(here.lat, here.lng - d), LatLng(here.lat, here.lng + d))
-        val near = live.count { it.kind == WazeAlert.Kind.POLICE && it.location.distanceTo(here) < 1_500 }
-        areaRisk = PoliceRisk.score(line, WazeHistory.reports, near, radius = 900.0)
+        frame(all.ifEmpty { r.polyline }, bottomFraction = 0.42f, top = top)
     }
 
     // Navigation
@@ -893,7 +794,7 @@ class AppModel {
         AppSettings.addRecentPlace(d.destination)
         val n = Navigator(route, d.destination, d.stops, scope)
         // Roads tapped away on the plan stay avoided when the way is worked out again on the drive.
-        if (d.mode == TravelMode.DRIVE) n.avoid = d.avoid
+        n.avoid = d.avoid
         nav = n
         n.onFinished = { if (nav === n) endNavigation() }
         // In a tunnel the Navigator carries on along the route by itself: move the arrow with it.
@@ -1034,7 +935,6 @@ class AppModel {
     }
 
     private fun locationChanged(f: Fix) {
-        if (location.reducedAccuracy || f.accuracy > 200) areaRisk = null
         val n = nav ?: run { cruiseCheck(f); followBrowse(f, entering = false); return }
         n.handle(f)
         followCamera(n, f, animated = true)
@@ -1063,7 +963,7 @@ class AppModel {
             } else cruiseClosedStill = null
             return
         }
-        if (!settings.autoDrive || tab != AppTab.MAP || directions != null || selected != null || results.isNotEmpty() || picking != null) {
+        if (tab != AppTab.MAP || directions != null || selected != null || results.isNotEmpty() || picking != null) {
             movingSince = null
             return
         }
@@ -1094,9 +994,9 @@ class AppModel {
      */
     private fun cruiseCamera(f: Fix, jump: Boolean) {
         // Called even while the map is moved by hand: the car keeps moving, only the camera stays put.
-        val trip = NavZoom.view(f.speed, null, null, driving = true).applying(settings.mapZoom, browseLook)
+        val trip = NavZoom.view(f.speed, null, null, driving = true).applying(MapZoom.NORMAL, browseLook)
         glide.look = browseLook
-        glide.cruise(f, max(240.0 * settings.mapZoom.scale, trip.across * 1.3), trip.pitch, jump)
+        glide.cruise(f, max(240.0 * MapZoom.NORMAL.scale, trip.across * 1.3), trip.pitch, jump)
     }
 
     /** Back to the map; [closed] is the ✕, which keeps it away until the next stop. */
@@ -1140,9 +1040,9 @@ class AppModel {
     private fun followCamera(n: Navigator, f: Fix, animated: Boolean) {
         val p = n.progress
         // Further out on long stretches, closer in and flatter just before a turn (see NavZoom).
-        // Then the zoom setting (Closer, Normal, Wider) and the 3D, 2D or north-up button.
+        // Then the fixed Normal zoom and the 3D, 2D or north-up button.
         val view = NavZoom.view(f.speed, p?.distanceToNext, n.nextManeuver?.type, n.route.mode == TravelMode.DRIVE)
-            .applying(settings.mapZoom, settings.driveLook)
+            .applying(MapZoom.NORMAL, settings.driveLook)
         glide.look = settings.driveLook
         glide.fix(n, f, view.across, view.pitch, jump = !animated)
     }
@@ -1252,11 +1152,8 @@ class AppModel {
     }
 }
 
-/** Street View asked for from a place: where, and what to call it. */
-data class StreetViewRequest(val name: String, val pano: StreetView.Panorama, val heading: Double)
-
 /** What the trip card says when routes can't be fetched for lack of signal. */
-const val NO_SIGNAL_TEXT = "No signal. Routes need the internet; the offline map still shows where you are. LancNav will look again when the signal is back."
+const val NO_SIGNAL_TEXT = "No signal. Routes need the internet. LancNav will look again when the signal is back."
 
 /** Whether a failed route ask's words mean the phone couldn't reach the internet (no signal, timed out, no such host). */
 internal fun looksOffline(error: String?): Boolean {

@@ -7,10 +7,11 @@ import com.example.apexnav.core.*
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
-enum class MapStyleMode(val assetFile: String, val isDark: Boolean, val label: String) {
-    DAY("apexnav_day.json", false, "Day"),
-    DUSK("apexnav_dusk.json", true, "Dusk"),
-    NIGHT("apexnav_night.json", true, "Night"),
+enum class MapStyleMode(val assetFile: String, val isDark: Boolean, val label: String, val description: String) {
+    GOOGLE("razornav_google.json", true, "Google Map Style", "Cool teal-slate map style active"),
+    DAY("razornav_day.json", false, "Day 3D", "Bright daytime Google 3D map style"),
+    DUSK("razornav_dusk.json", true, "Dusk Slate", "Muted slate twilight map style"),
+    NIGHT("razornav_night.json", true, "Night 3D", "Dark night Google 3D map style"),
 }
 
 enum class ThemeMode(val label: String) {
@@ -51,6 +52,14 @@ object AppSettings {
 
     var theme: ThemeMode by Pref("theme", { p -> ThemeMode.entries.firstOrNull { it.name == p.getString("theme") } ?: ThemeMode.AUTO },
         { e, v -> e.putString("theme", v.name) })
+    /** Wallpaper colors for buttons, switches, cards, and sheets on Android 12 and newer. */
+    var materialYou by bool("materialYou")
+    /** Follow the time of day and theme mode for the map style. */
+    var autoMapStyle by bool("autoMapStyle", true)
+    /** The map style kept for manual mode. */
+    var mapStyle: MapStyleMode by Pref("mapStyle",
+        { p -> MapStyleMode.entries.firstOrNull { it.name == p.getString("mapStyle") } ?: MapStyleMode.GOOGLE },
+        { e, v -> e.putString("mapStyle", v.name) })
     var units: UnitsMode by Pref("units", { p -> UnitsMode.entries.firstOrNull { it.name == p.getString("units") } ?: UnitsMode.AUTO },
         { e, v -> e.putString("units", v.name) })
     var voice by bool("voice", true)
@@ -76,8 +85,6 @@ object AppSettings {
     var cameraWarnings by bool("cameraWarnings") { !camerasRestricted }
     /** Say so when driving over the posted limit. Off by default, like Vela. */
     var speedingAlert by bool("speedingAlert")
-    /** How close the driving map sits: Closer, Normal (as ApexNav always was) or Wider. */
-    var mapZoom: MapZoom by Pref("mapZoom", { p -> MapZoom.of(p.getString("mapZoom")) }, { e, v -> e.putString("mapZoom", v.name) })
     /** The driving map's 3D, 2D or north-up choice from the map button, kept for the next drive. */
     var driveLook: MapLook by Pref("driveLook", { p -> MapLook.of(p.getString("driveLook")) }, { e, v -> e.putString("driveLook", v.name) })
     /** Live reports from Waze drivers. Off until the person says yes on the Waze screen. */
@@ -89,23 +96,12 @@ object AppSettings {
         { e, v -> e.putStringSet("wazeKinds", v.map { it.key }.toSet()) })
     var wazeOnMap by bool("wazeOnMap", true)
     var wazeVoice by bool("wazeVoice", true)
-    /** Reports older than this are ignored, in minutes; 0 keeps everything Waze still lists. */
-    var wazeMaxAge by int("wazeMaxAge", 120)
-    var policeRisk by bool("policeRisk", true)
     var parkingButton by bool("parkingButton", true)
-    /** Switch to the driving view by itself when you set off with no route (and back once parked). */
-    var autoDrive by bool("autoDrive", true)
     /** The drive in progress, kept so it can be offered again if the app closes halfway. */
     var trip: SavedTrip? by Pref("trip", { p -> p.getString("trip")?.let { SavedTrip.decode(it) } },
         { e, v -> if (v == null) e.remove("trip") else e.putString("trip", v.encode()) })
     /** Keep finished trips in "My drives" (on the phone only). */
     var driveLog by bool("driveLog", true)
-    /** Which issue of the map's tiles the offline downloads hold ("" with none), and the downloads' ids. */
-    var offlineIssue: String by Pref("offlineIssue", { it.getString("offlineIssue") ?: "" }, { e, v -> e.putString("offlineIssue", v) })
-    /** An issue of the map's tiles the server was found to have dropped (the map then uses the newest). */
-    var offlineIssueGone: String by Pref("offlineIssueGone", { it.getString("offlineIssueGone") ?: "" }, { e, v -> e.putString("offlineIssueGone", v) })
-    var offlineAreas: List<String> by Pref("offlineAreas", { p -> p.getString("offlineAreas")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
-        { e, v -> e.putString("offlineAreas", Json.write(v)) })
     var home: Place? by place("home")
     var work: Place? by place("work")
     /** Where the car is parked, with when in `statusText`. */
@@ -124,19 +120,18 @@ object AppSettings {
     val wazeOn: Boolean get() = waze && !noGoogle
     /**
      * Waze's map of fixed cameras, for everyone: OpenStreetMap alone holds fewer of them than Waze
-     * (December 2026 check). Not tied to the Road alerts switch, which is about live reports; off
+     * (December 2026 check). Not tied to the Waze reports switch, which is about live reports; off
      * only when ApexNav runs without Google.
      */
     val wazeCamerasOn: Boolean get() = !noGoogle
     /** Ask about Waze once: not to someone who chose no Google, since Waze is Google's. */
     val needsWazeChoice: Boolean get() = !wazeAsked && !noGoogle
-    val wazePolice: Boolean get() = Waze.shares.contains(WazeAlert.Kind.POLICE)
 
     fun wants(k: WazeAlert.Kind) = wazeOn && wazeKinds.contains(k)
 
-    /** Whether this report should show and warn: a wanted kind, and not too old. */
+    /** Whether this report should show and warn: a wanted kind, and not older than 2 hours. */
     fun shows(a: WazeAlert): Boolean =
-        wants(a.kind) && (wazeMaxAge == 0 || (nowMillis() - a.reportedAtMillis) <= wazeMaxAge * 60_000L)
+        wants(a.kind) && (nowMillis() - a.reportedAtMillis) <= 2 * 60 * 60_000L
 
     fun isSaved(p: Place) = saved.any { it.matchesNearby(p) }
 

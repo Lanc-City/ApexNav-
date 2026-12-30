@@ -60,27 +60,36 @@ object Vela {
     val camera = Color(0xFFFF8A00)
     val police = Color(0xFF3B82F6)
 
-    fun accent(@Suppress("UNUSED_PARAMETER") dark: Boolean) = electricBlue
-    fun onAccent(@Suppress("UNUSED_PARAMETER") dark: Boolean) = Color.White
-    fun accentText(dark: Boolean) = if (dark) electricBlueLight else Color(0xFF2563EB)
-    fun sheet(dark: Boolean) = if (dark) Color(0xFF1A1D24) else Color.White
-    fun surface(dark: Boolean) = if (dark) Color(0xFF1A1D24) else Color.White
-    fun ground(dark: Boolean) = if (dark) Color(0xFF0F1115) else Color(0xFFF3F5F8)
-    fun chip(dark: Boolean) = if (dark) Color(0xFF252A34) else Color(0xFFE9EDF4)
-    fun border(dark: Boolean) = if (dark) Color(0xFF252A34) else Color(0xFFE2E8F0)
+    /** Wallpaper colors while Material You dynamic color is on; null keeps the app's own palette. */
+    internal var dynamicScheme: ColorScheme? by mutableStateOf(null)
+
+    fun accent(@Suppress("UNUSED_PARAMETER") dark: Boolean) = dynamicScheme?.primary ?: electricBlue
+    fun onAccent(@Suppress("UNUSED_PARAMETER") dark: Boolean) = dynamicScheme?.onPrimary ?: Color.White
+    fun accentText(dark: Boolean) = dynamicScheme?.primary ?: if (dark) electricBlueLight else Color(0xFF2563EB)
+    fun sheet(dark: Boolean) = dynamicScheme?.surface ?: if (dark) Color(0xFF1A1D24) else Color.White
+    fun surface(dark: Boolean) = dynamicScheme?.surface ?: if (dark) Color(0xFF1A1D24) else Color.White
+    /** Filled tonal card behind settings groups, a little lighter than the screen ground in dark mode. */
+    fun card(dark: Boolean) = dynamicScheme?.surfaceContainerLow ?: if (dark) Color(0xFF161A21) else Color.White
+    fun ground(dark: Boolean) = dynamicScheme?.background ?: if (dark) Color(0xFF0F1115) else Color(0xFFF3F5F8)
+    fun chip(dark: Boolean) = dynamicScheme?.surfaceVariant ?: if (dark) Color(0xFF252A34) else Color(0xFFE9EDF4)
+    fun border(dark: Boolean) = dynamicScheme?.outlineVariant ?: if (dark) Color(0xFF252A34) else Color(0xFFE2E8F0)
     /** A soft amber for "worth knowing" chips, like a longer route or a road charge. */
-    fun warnFill(dark: Boolean) = if (dark) Color(0xFF3A2A10) else Color(0xFFFDEFD9)
-    fun warnText(dark: Boolean) = if (dark) Color(0xFFFBBF24) else Color(0xFF9A4A08)
-    fun tonal(dark: Boolean) = if (dark) Color(0xFF1E3252) else Color(0xFFDBEAFE)
-    fun onTonal(dark: Boolean) = if (dark) Color(0xFF93C5FD) else Color(0xFF1E40AF)
-    fun muted(dark: Boolean) = if (dark) Color(0xFF94A3B8) else Color(0xFF64748B)
-    fun primary(dark: Boolean) = if (dark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
+    fun warnFill(dark: Boolean) = dynamicScheme?.tertiaryContainer ?: if (dark) Color(0xFF3A2A10) else Color(0xFFFDEFD9)
+    fun warnText(dark: Boolean) = dynamicScheme?.onTertiaryContainer ?: if (dark) Color(0xFFFBBF24) else Color(0xFF9A4A08)
+    fun tonal(dark: Boolean) = dynamicScheme?.secondaryContainer ?: if (dark) Color(0xFF1E3252) else Color(0xFFDBEAFE)
+    fun onTonal(dark: Boolean) = dynamicScheme?.onSecondaryContainer ?: if (dark) Color(0xFF93C5FD) else Color(0xFF1E40AF)
+    fun muted(dark: Boolean) = dynamicScheme?.onSurfaceVariant ?: if (dark) Color(0xFF94A3B8) else Color(0xFF64748B)
+    fun primary(dark: Boolean) = dynamicScheme?.onBackground ?: if (dark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
 }
+
+/** Android 12+ wallpaper colors, or null on older Android versions. */
+@Composable
+expect fun dynamicColorScheme(dark: Boolean): ColorScheme?
 
 /** Whether the screen is in dark colors right now. */
 val LocalDark = staticCompositionLocalOf { true }
 
-/** Which custom MapLibre style (Day, Dusk, or Night) is active right now. */
+/** Which custom MapLibre style (Google, Day, Dusk, or Night) is active right now. */
 val LocalMapStyle = staticCompositionLocalOf { MapStyleMode.NIGHT }
 
 /** Picks Day, Dusk, or Night based on [theme], system dark mode, and local time of day for [ThemeMode.AUTO]. */
@@ -130,8 +139,8 @@ object KType {
 fun ApexNavTheme(content: @Composable () -> Unit) {
     val systemDark = isSystemInDarkTheme()
     var clockTick by remember { mutableLongStateOf(nowMillis()) }
-    LaunchedEffect(AppSettings.theme) {
-        if (AppSettings.theme == ThemeMode.AUTO) {
+    LaunchedEffect(AppSettings.theme, AppSettings.autoMapStyle) {
+        if (AppSettings.autoMapStyle && AppSettings.theme == ThemeMode.AUTO) {
             clockTick = nowMillis()
             while (true) {
                 kotlinx.coroutines.delay(60_000)
@@ -139,24 +148,26 @@ fun ApexNavTheme(content: @Composable () -> Unit) {
             }
         }
     }
-    val mapStyle = resolveMapStyle(AppSettings.theme, systemDark, clockTick)
+    val mapStyle = if (AppSettings.autoMapStyle) resolveMapStyle(AppSettings.theme, systemDark, clockTick) else AppSettings.mapStyle
     val dark = mapStyle.isDark
-    val scheme = if (dark) darkColorScheme(
-        primary = Vela.accent(true), onPrimary = Color.White,
-        primaryContainer = Vela.tonal(true), onPrimaryContainer = Vela.onTonal(true),
-        background = Vela.ground(true), onBackground = Vela.primary(true),
-        surface = Vela.sheet(true), onSurface = Vela.primary(true),
-        surfaceVariant = Vela.chip(true), onSurfaceVariant = Vela.muted(true),
-        secondaryContainer = Vela.tonal(true), onSecondaryContainer = Vela.onTonal(true),
-        outline = Vela.border(true), outlineVariant = Vela.border(true),
+    val dynamicScheme = if (AppSettings.materialYou) dynamicColorScheme(dark) else null
+    SideEffect { Vela.dynamicScheme = dynamicScheme }
+    val scheme = dynamicScheme ?: if (dark) darkColorScheme(
+        primary = Vela.electricBlue, onPrimary = Color.White,
+        primaryContainer = Color(0xFF1E3252), onPrimaryContainer = Color(0xFF93C5FD),
+        background = Color(0xFF0F1115), onBackground = Color(0xFFF8FAFC),
+        surface = Color(0xFF1A1D24), onSurface = Color(0xFFF8FAFC),
+        surfaceVariant = Color(0xFF252A34), onSurfaceVariant = Color(0xFF94A3B8),
+        secondaryContainer = Color(0xFF1E3252), onSecondaryContainer = Color(0xFF93C5FD),
+        outline = Color(0xFF252A34), outlineVariant = Color(0xFF252A34),
     ) else lightColorScheme(
-        primary = Vela.accentText(false), onPrimary = Color.White,
-        primaryContainer = Vela.tonal(false), onPrimaryContainer = Vela.onTonal(false),
-        background = Vela.ground(false), onBackground = Vela.primary(false),
-        surface = Color.White, onSurface = Vela.primary(false),
-        surfaceVariant = Vela.chip(false), onSurfaceVariant = Vela.muted(false),
-        secondaryContainer = Vela.tonal(false), onSecondaryContainer = Vela.onTonal(false),
-        outline = Vela.border(false), outlineVariant = Vela.border(false),
+        primary = Color(0xFF2563EB), onPrimary = Color.White,
+        primaryContainer = Color(0xFFDBEAFE), onPrimaryContainer = Color(0xFF1E40AF),
+        background = Color(0xFFF3F5F8), onBackground = Color(0xFF0F172A),
+        surface = Color.White, onSurface = Color(0xFF0F172A),
+        surfaceVariant = Color(0xFFE9EDF4), onSurfaceVariant = Color(0xFF64748B),
+        secondaryContainer = Color(0xFFDBEAFE), onSecondaryContainer = Color(0xFF1E40AF),
+        outline = Color(0xFFE2E8F0), outlineVariant = Color(0xFFE2E8F0),
     )
     val base = Typography()
     val type = Typography(
@@ -219,6 +230,12 @@ object Fmt {
         }
         val mi = m / 1609.344
         return if (mi < 9.95) fmt("%.1f mi", mi) else "${r(mi)} mi"
+    }
+
+    /** Always in miles (the route preview cards): "0.4 mi", "1.2 mi", "14 mi". */
+    fun miles(m: Double): String {
+        val mi = m / 1609.344
+        return if (mi < 9.95) fmt("%.1f mi", max(mi, 0.1)) else "${r(mi)} mi"
     }
 
     /** Words for the voice: "400 feet", "1.2 miles". */

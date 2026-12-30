@@ -131,7 +131,6 @@ fun BrowseOverlay(model: AppModel) {
                         val speedMps = loc?.speed?.takeIf { it >= 0 } ?: 0.0
                         val limitKmh = model.cruise?.limitKmh
                         SpeedBadge(speedMps, limitKmh)
-                        if (idle) WazeMapChips(model)
                     }
                     Spacer(Modifier.weight(1f))
                     LocateButton(model)
@@ -317,8 +316,6 @@ fun SearchBar(model: AppModel, focused: Boolean, onFocus: (Boolean) -> Unit, unf
 @Composable
 fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
     val s = AppSettings
-    // Only checks whether the clipboard looks like a link (its type), without reading it.
-    val copiedLink = remember { Phone.hasCopiedText() }
     Column(Modifier.padding(horizontal = 12.dp).heightIn(max = 460.dp).glass(RoundedCornerShape(20.dp))
         .verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
         val sug = model.suggestions
@@ -328,18 +325,6 @@ fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
             }
             sug.queries.take(5).forEach { q -> IconRow(Icons.Filled.Search, q) { done(); model.search(q) } }
         } else {
-            if (copiedLink) {
-                Row(Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Icon(Icons.Filled.Link, null, tint = secondaryText, modifier = Modifier.size(22.dp))
-                    Text("Open a copied map link", color = primaryText, modifier = Modifier.weight(1f))
-                    Text("Paste", color = Vela.onAccent(LocalDark.current), fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(CircleShape).background(Vela.accent(LocalDark.current)).tap {
-                            val text = Phone.paste()
-                            if (!text.isNullOrBlank()) { done(); model.openLink(text) }
-                        }.padding(horizontal = 14.dp, vertical = 6.dp))
-                }
-            }
             Shortcuts(model, done)
             if (s.recentPlaces.isNotEmpty() || s.recents.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 14.dp, bottom = 4.dp)) {

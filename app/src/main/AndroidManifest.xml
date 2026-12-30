@@ -8,10 +8,7 @@
     <!-- A drive keeps going with the screen off: a foreground service with the GPS. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <!-- An offline map keeps downloading with the screen off: a foreground service with a progress line. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Android Auto: the turn card and lists, and drawing ApexNav's map on the car's screen. -->
     <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
@@ -95,10 +92,6 @@
             android:name=".DriveService"
             android:exported="false"
             android:foregroundServiceType="location" />
-        <service
-            android:name=".DownloadService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
 
         <!-- ApexNav on the car's screen (Android Auto). Not from Google Play, so Android Auto shows it
              only with "Unknown sources" on in its developer settings. -->

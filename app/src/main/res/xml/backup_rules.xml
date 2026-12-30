@@ -1,13 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What the phone's own backup leaves out (Android 11 and older; data_extraction_rules.xml says
      the same for newer phones). Settings, saved places and drives are still backed up.
-     Left out: the anonymous road alerts sign-in (apexnav.xml), and the downloaded offline maps,
-     which are far too big for a backup and can be downloaded again. -->
+     Left out: the anonymous road alerts sign-in (apexnav.xml). -->
 <full-backup-content>
     <exclude domain="sharedpref" path="apexnav.xml" />
-    <exclude domain="file" path="apexnav-map.db" />
-    <exclude domain="file" path="apexnav-map.db-journal" />
-    <exclude domain="file" path="apexnav-map.db-wal" />
-    <exclude domain="file" path="apexnav-map.db-shm" />
-    <exclude domain="file" path="offline-style.json" />
 </full-backup-content>

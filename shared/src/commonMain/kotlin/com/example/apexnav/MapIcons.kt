@@ -122,7 +122,17 @@ object MapIcons {
         Triple("gpin_default", Icons.Filled.Place, 0x70757AL),
     )
 
-    fun register(style: Style, dark: Boolean) {
+    /** Bubble colours for the active map style: the picked route's ETA pill bright, the others muted. */
+    data class BubbleStyle(val selBg: Int, val selInk: Int, val selEdge: Int, val altBg: Int, val altEdge: Int, val altText: Int)
+    fun bubbleStyle(mode: MapStyleMode): BubbleStyle = when (mode) {
+        MapStyleMode.GOOGLE -> BubbleStyle(c(0x38BDF8), c(0x06121F), c(0x06121F), c(0x0F1B2B), c(0x9FB6DA), c(0xF1F5FF))
+        MapStyleMode.DAY -> BubbleStyle(c(0x2563EB), c(0xFFFFFF), c(0xFFFFFF), c(0xFFFFFF), c(0x475569), c(0x0F172A))
+        MapStyleMode.DUSK -> BubbleStyle(c(0x60A5FA), c(0x0B1220), c(0x0B1220), c(0x101827), c(0x7F92B8), c(0xF1F5FF))
+        MapStyleMode.NIGHT -> BubbleStyle(c(0x60A5FA), c(0x0B1220), c(0x0B1220), c(0x0E1522), c(0x6B7AA0), c(0xFFFFFF))
+    }
+
+    fun register(style: Style, dark: Boolean, mode: MapStyleMode = MapStyleMode.NIGHT) {
+        val bs = bubbleStyle(mode)
         for ((id, icon, hex) in googlePoiPins) style.addImage(id, googlePoiPin(icon, c(hex), dark))
         for ((name, icon, color) in kinds) style.addImage(name, smallMarker(icon, soft(color)))
         style.addImage("cat-default", smallMarker(Icons.Filled.Place, c(0xFF7A6B)))
@@ -135,10 +145,9 @@ object MapIcons {
         style.addImage("me-cone", meCone(26f))
         style.addImage("me-cone-wide", meCone(46f))
         style.addImage("me-heading", meHeading())
-        // The picked route's time in a teal pill with a dark edge, like the street-name pill; the
-        // others dark by night and white by day, with a quiet edge.
-        style.addImage("bubble-sel", bubble(teal(dark), ink(dark), 2.5f))
-        style.addImage("bubble-alt", if (dark) bubble(c(0x0E1522), c(0x5A6684), 2f) else bubble(Color.WHITE, c(0x8E98AA), 2f))
+        // The picked route's time in a bright pill, the others muted, tuned to the active map style.
+        style.addImage("bubble-sel", bubble(bs.selBg, bs.selEdge, 2.5f))
+        style.addImage("bubble-alt", bubble(bs.altBg, bs.altEdge, 2f))
         style.addImage("road-pill", bubble(teal(dark), ink(dark), 2.5f))
         style.addImage("cam-speed", marker(c(0xFF9F1C), 1.12f) { cv -> speedCameraGlyph(cv, markerInk, Color.WHITE) })
         style.addImage("cam-red", marker(c(0xE5484D)) { cv -> redLightCameraGlyph(cv, markerInk, Color.WHITE) })

@@ -110,7 +110,6 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     /** The camera or police report just driven past, so the screen's glow can fade after it ([AlertGlow]). */
     var glowPassed by mutableStateOf<AlertGlow.Passed?>(null); private set
     var wazeWarned by mutableIntStateOf(0); private set
-    var policeRisk by mutableStateOf<Int?>(null); private set
     var averageCheck by mutableStateOf<AverageCheck?>(null); private set
     /** Traffic lights on the route, one per junction, drawn on the map like Waze. */
     var routeSignals by mutableStateOf<List<LatLng>>(emptyList()); private set
@@ -170,9 +169,6 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     private var wazeLoading = false
     private var liveAt = 0L
     private var closureAlerts: List<WazeAlert> = emptyList()
-    private var riskAt = 0L
-    private var riskPast: List<PoliceRisk.Report>? = null
-    private var riskSpokenAt = 0L
     private var tracedAt = 0L
     private val recentFixes = mutableListOf<Fix>()
 
@@ -388,7 +384,6 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         checkTraffic(p, loc)
         checkCameras(p)
         checkWaze(p)
-        checkRisk(p)
         checkZones(p)
         checkStops(p)
         if (route.mode == TravelMode.DRIVE && AppSettings.speedingAlert &&
@@ -486,7 +481,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         if (route.mode != TravelMode.DRIVE) return
         val line = route.polyline; val id = route.id
         val speed = s.speedCameras; val plate = s.plateCameras
-        // Waze's map of cameras too, whether or not live road alerts are on.
+        // Waze's map of cameras too, whether or not live Waze reports are on.
         WazeCameras.enabled = s.wazeCamerasOn
         val red = s.redLightCameras
         fun wanted(c: RoadCamera) = c.kind != RoadCamera.Kind.RED_LIGHT || red
@@ -635,9 +630,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             val found = closures.await()
             wazeLoading = false
             if (route.id != id) return@launch
-            if (found != null) { WazeHistory.record(found); closureAlerts = found }
+            if (found != null) closureAlerts = found
             if (live != null) {
-                WazeHistory.record(live)
                 liveAlerts = live
                 liveAt = now()
             } else if (liveAlerts.isNotEmpty() && since(liveAt) > 300) {
@@ -677,28 +671,6 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         if (s.wazeVoice && !Voice.onCall) {
             chime()
             speak("${next.alert.spoken.dropLast(1)}, in ${Fmt.spokenDistance(ahead)}.", alert = true)
-        }
-    }
-
-    /** The police risk for the next 3 km, worked out again every 20 seconds. */
-    private fun checkRisk(p: RouteTracker.Progress) {
-        if (demoAlerts) return
-        val s = AppSettings
-        if (route.mode != TravelMode.DRIVE || !s.wazeOn || !s.policeRisk || !s.wazePolice) { policeRisk = null; return }
-        if (since(riskAt) <= 20) return
-        riskAt = now()
-        if (riskPast == null) riskPast = WazeHistory.reports
-        val to = p.alongMeters + 3000
-        val ahead = Geo.slice(route.polyline, p.alongMeters, to)
-        val live = routeWaze.count { it.alert.kind == WazeAlert.Kind.POLICE && s.shows(it.alert) && it.along > p.alongMeters && it.along < to }
-        val score = PoliceRisk.score(ahead, riskPast ?: emptyList(), live)
-        val was = policeRisk?.let { PoliceRisk.level(it) } ?: PoliceRisk.Level.LOW
-        policeRisk = score
-        if (PoliceRisk.level(score) == PoliceRisk.Level.HIGH && was != PoliceRisk.Level.HIGH && s.wazeVoice && !Voice.onCall &&
-            since(riskSpokenAt) > 600 &&
-            (live == 0 || PoliceRisk.level(PoliceRisk.score(ahead, riskPast ?: emptyList(), 0)) == PoliceRisk.Level.HIGH)) {
-            riskSpokenAt = now()
-            speak("Police hotspot ahead.", alert = true)
         }
     }
 
@@ -804,7 +776,6 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         val a = WazeAlert(id = "demo-police", kind = WazeAlert.Kind.POLICE, subtype = "POLICE_HIDING", location = here, street = "US 9",
             reportedAtMillis = nowMillis() - 7 * 60_000, thumbsUp = 3, reliability = 8)
         wazeAhead = WazeAhead(a, 260.0, 600.0)
-        policeRisk = 72
     }
 
     private fun chime() {

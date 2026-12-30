@@ -4,16 +4,15 @@ LancNav is a personal Android sat nav built from the ApexNav project (GPL-3.0), 
 
 ## Features
 
-- **Search & Place Pages**: Suggestions as you type, category chips, ratings, opening hours, photos, Street View, saved places, and home/work/parked car shortcuts. Falls back to OpenStreetMap / Photon when Google is unavailable or disabled.
+- **Search & Place Pages**: Suggestions as you type, category chips, ratings, opening hours, photos, saved places, and home/work/parked car shortcuts. Falls back to OpenStreetMap / Photon when Google is unavailable or disabled.
 - **Directions & Turn-by-Turn**: Driving, cycling, walking, and public transit (via Transitous), with live traffic times, alternative routes, avoid highways/tolls, avoid road taps, rerouting, arrival estimates, speed limits, lane arrows, roundabout diagrams, and background foreground-service tracking.
 - **Cameras & Waze**: Speed, red-light, and ALPR cameras from OpenStreetMap and Waze, live Waze road reports, and average speed checks.
-- **Offline Maps**: Download offline map areas and camera data for signal-free viewing.
 - **Android Auto**: Dedicated Android Auto navigation service (`ApexNavCarService`) with virtual display map rendering and turn cards.
 
 ## Project Structure
 
 - `core/` — Pure Kotlin engine for search, routing, turn-by-turn navigation, cameras, Waze, and transit (`./gradlew :core:jvmTest`).
-- `shared/` — Compose Multiplatform UI, MapLibre map rendering, Android location/voice/offline services, and Android Auto integration.
+- `shared/` — Compose Multiplatform UI, MapLibre map rendering, Android location/voice services, and Android Auto integration.
 - `app/` — Android application shell (`MainActivity`, `ApexNavApp`, manifest, launcher shortcuts, and resources) (`./gradlew :app:assembleDebug`).
 
 ## License

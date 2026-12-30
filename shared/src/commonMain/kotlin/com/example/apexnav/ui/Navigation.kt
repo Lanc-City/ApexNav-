@@ -112,8 +112,6 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
     var buttonNote by remember { mutableStateOf<Pair<String, String>?>(null) }
     LaunchedEffect(buttonNote) { if (buttonNote != null) { delay(2500); buttonNote = null } }
     val north = AppSettings.driveLook == MapLook.NORTH
-    val risk = nav.policeRisk
-    val showRiskChip = risk != null && !nav.arrived && PoliceRisk.level(risk) != PoliceRisk.Level.LOW
 
     fun etaText(): String {
         val left = nav.progress?.remainingSeconds ?: nav.route.durationSeconds
@@ -153,10 +151,6 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
                     }
                 }
                 if (others.isNotEmpty()) AlsoAheadPill(nav, others) { peek = others.first() }
-                // The police risk sits up here with the other warnings, so it never covers the car, the next
-                // turn or the road's name on the map. On a short phone with a warning card or the next limit
-                // up there's no room: it gives way, and comes back once they've gone.
-                if (showRiskChip && risk != null && !((mainAlert != null || nav.limitDropAhead != null) && h < 700.dp)) PoliceRiskChip(risk)
                 // On a short phone with a warning card and lane arrows up there's no room for a third
                 // row: the card matters more, and the GPS and rerouting notes come back once it's gone.
                 if (Voice.missing && nav.voiceMode != VoiceMode.OFF && !nav.arrived && mainAlert == null) {

@@ -17,10 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import com.example.apexnav.core.Place
 import com.example.apexnav.Phone
-import com.example.apexnav.core.plain
-import com.example.apexnav.core.urlEnc
 
 fun telUrl(phone: String?): String? = phone?.let { "tel:" + it.filter { c -> c in "+0123456789" } }
 fun webUrl(site: String?): String? = site?.let { if (it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true)) it else "https://$it" }?.let(::withoutTracking)
@@ -34,20 +31,6 @@ fun withoutTracking(url: String): String {
         p.isNotEmpty() && !k.startsWith("utm_") && k !in setOf("gclid", "fbclid", "y_source", "msclkid")
     }
     return url.substring(0, q) + (if (kept.isEmpty()) "" else "?" + kept.joinToString("&")) + url.substring(hash)
-}
-
-/** Other map apps a place can be handed to, by their web links. */
-enum class OtherApp(val label: String) {
-    GOOGLE("Google Maps"), WAZE("Waze"), APPLE("Apple Maps");
-
-    fun url(p: Place): String {
-        val ll = "${p.location.lat.plain()},${p.location.lng.plain()}"
-        return when (this) {
-            GOOGLE -> p.shareUrl
-            WAZE -> "https://waze.com/ul?ll=$ll&navigate=yes"
-            APPLE -> "https://maps.apple.com/?ll=$ll&q=" + urlEnc(p.name)
-        }
-    }
 }
 
 /** Press and hold to get a "Copy" bubble for [text]; nothing has to be selected. */

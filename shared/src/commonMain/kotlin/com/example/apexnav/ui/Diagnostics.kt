@@ -99,7 +99,7 @@ private suspend fun runDiagnostics(model: AppModel, includeMap: Boolean, progres
         "Phone: ${Phone.deviceName}",
         "Location allowed: ${LocationService.authorized}, precise: ${!model.location.reducedAccuracy}",
         "GPS accuracy now: ${model.location.last?.let { "${it.accuracy.toInt()} m" } ?: "no fix"}",
-        "Road alerts: ${s.wazeOn}, on map: ${s.wazeOnMap}, no Google: ${s.noGoogle}",
+        "Waze reports: ${s.wazeOn}, on map: ${s.wazeOnMap}, no Google: ${s.noGoogle}",
         "Speed cameras: ${s.speedCameras}, plate cameras: ${s.plateCameras}, surveillance: ${s.surveillanceCameras}",
         "Navigating: ${model.nav != null}",
         "Map picture included: ${map != null} (it can show where you are).",

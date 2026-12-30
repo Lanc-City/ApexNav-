@@ -1,15 +1,15 @@
 {
   "version": 8,
-  "name": "LancNav Dusk Google 3D v2",
-  "pitch": 50,
+  "name": "RazorNav Dusk Slate",
+  "pitch": 0,
   "light": {
     "anchor": "viewport",
-    "color": "#f59e0b",
-    "intensity": 0.32,
+    "color": "#94a3b8",
+    "intensity": 0.22,
     "position": [
       1.5,
-      240,
-      25
+      210,
+      35
     ]
   },
   "sources": {
@@ -46,7 +46,7 @@
       "id": "background",
       "type": "background",
       "paint": {
-        "background-color": "#1e2433"
+        "background-color": "#0d192b"
       }
     },
     {
@@ -78,10 +78,10 @@
       "source": "terrain_dem",
       "minzoom": 7,
       "paint": {
-        "hillshade-shadow-color": "#0f172a",
-        "hillshade-highlight-color": "#475569",
-        "hillshade-accent-color": "#1e293b",
-        "hillshade-exaggeration": 0.22
+        "hillshade-shadow-color": "#07101d",
+        "hillshade-highlight-color": "#233954",
+        "hillshade-accent-color": "#102036",
+        "hillshade-exaggeration": 0.18
       }
     },
     {
@@ -102,9 +102,9 @@
         false
       ],
       "paint": {
-        "fill-color": "#1b3b36",
+        "fill-color": "#0d3536",
         "fill-opacity": 0.9,
-        "fill-outline-color": "#234e47"
+        "fill-outline-color": "#164d4e"
       }
     },
     {
@@ -122,7 +122,7 @@
         "residential"
       ],
       "paint": {
-        "fill-color": "#232a3b",
+        "fill-color": "#102036",
         "fill-opacity": [
           "interpolate",
           [
@@ -153,8 +153,8 @@
       ],
       "paint": {
         "fill-antialias": false,
-        "fill-color": "#18332f",
-        "fill-opacity": 0.65
+        "fill-color": "#0c3133",
+        "fill-opacity": 0.78
       }
     },
     {
@@ -172,8 +172,8 @@
       ],
       "paint": {
         "fill-antialias": false,
-        "fill-color": "#1c3a35",
-        "fill-opacity": 0.65
+        "fill-color": "#0f3a3b",
+        "fill-opacity": 0.72
       }
     },
     {
@@ -196,7 +196,7 @@
         ]
       ],
       "paint": {
-        "fill-color": "#1e423c"
+        "fill-color": "#124546"
       }
     },
     {
@@ -213,7 +213,7 @@
         "hospital"
       ],
       "paint": {
-        "fill-color": "#3b2331"
+        "fill-color": "#261d33"
       }
     },
     {
@@ -230,7 +230,7 @@
         "school"
       ],
       "paint": {
-        "fill-color": "#383226"
+        "fill-color": "#162b42"
       }
     },
     {
@@ -250,7 +250,7 @@
         "line-cap": "round"
       },
       "paint": {
-        "line-color": "#1e3a5f",
+        "line-color": "#133454",
         "line-width": [
           "interpolate",
           [
@@ -261,9 +261,9 @@
             "zoom"
           ],
           10,
-          0.8,
+          0.9,
           20,
-          8
+          9
         ]
       }
     },
@@ -281,7 +281,7 @@
         "tunnel"
       ],
       "paint": {
-        "fill-color": "#172e4d"
+        "fill-color": "#0a223b"
       }
     },
     {
@@ -303,7 +303,7 @@
         false
       ],
       "paint": {
-        "fill-color": "#262d3d"
+        "fill-color": "#14243a"
       }
     },
     {
@@ -327,7 +327,7 @@
         ]
       ],
       "paint": {
-        "line-color": "#374151",
+        "line-color": "#263d59",
         "line-width": [
           "interpolate",
           [
@@ -363,7 +363,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#4b5563",
+        "line-color": "#283f5c",
         "line-opacity": 0.5,
         "line-dasharray": [
           2,
@@ -422,7 +422,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#1f2937",
+        "line-color": "#09121f",
         "line-width": [
           "interpolate",
           [
@@ -433,9 +433,17 @@
             "zoom"
           ],
           12,
-          1.8,
+          2.5,
+          15,
+          9,
+          16,
+          19,
+          17,
+          32,
           18,
-          13
+          46,
+          19,
+          62
         ]
       }
     },
@@ -475,7 +483,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#111827",
+        "line-color": "#08101c",
         "line-width": [
           "interpolate",
           [
@@ -486,9 +494,17 @@
             "zoom"
           ],
           9,
-          1.8,
+          2.4,
+          15,
+          12.5,
+          16,
+          23,
+          17,
+          37,
           18,
-          17
+          54,
+          19,
+          72
         ]
       }
     },
@@ -529,7 +545,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#0b0f19",
+        "line-color": "#060d17",
         "line-width": [
           "interpolate",
           [
@@ -540,9 +556,17 @@
             "zoom"
           ],
           5,
-          1.8,
+          2.2,
+          15,
+          16,
+          16,
+          27,
+          17,
+          43,
           18,
-          25
+          62,
+          19,
+          82
         ]
       }
     },
@@ -583,7 +607,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#3b4458",
+        "line-color": "#2b4360",
         "line-width": [
           "interpolate",
           [
@@ -594,9 +618,17 @@
             "zoom"
           ],
           12,
-          1,
+          1.5,
+          15,
+          7,
+          16,
+          14,
+          17,
+          26,
           18,
-          11
+          40,
+          19,
+          56
         ]
       }
     },
@@ -636,7 +668,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#475269",
+        "line-color": "#385578",
         "line-width": [
           "interpolate",
           [
@@ -647,9 +679,17 @@
             "zoom"
           ],
           9,
-          1,
+          1.4,
+          15,
+          10,
+          16,
           18,
-          14
+          17,
+          32,
+          18,
+          48,
+          19,
+          66
         ]
       }
     },
@@ -690,7 +730,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#55627d",
+        "line-color": "#466991",
         "line-width": [
           "interpolate",
           [
@@ -701,9 +741,17 @@
             "zoom"
           ],
           5,
-          1,
+          1.2,
+          15,
+          13,
+          16,
+          22,
+          17,
+          38,
           18,
-          21
+          56,
+          19,
+          76
         ]
       }
     },
@@ -744,7 +792,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#cbd5e1",
+        "line-color": "#94b0d1",
         "line-opacity": [
           "interpolate",
           [
@@ -756,7 +804,7 @@
           16,
           0,
           16.5,
-          0.9
+          0.75
         ],
         "line-dasharray": [
           2.2,
@@ -778,109 +826,6 @@
       }
     },
     {
-      "id": "street_lights_halo",
-      "type": "circle",
-      "source": "openmaptiles",
-      "source-layer": "transportation",
-      "minzoom": 13,
-      "filter": [
-        "all",
-        [
-          "!=",
-          [
-            "get",
-            "brunnel"
-          ],
-          "tunnel"
-        ],
-        [
-          "in",
-          [
-            "get",
-            "class"
-          ],
-          [
-            "literal",
-            [
-              "motorway",
-              "trunk",
-              "primary",
-              "secondary"
-            ]
-          ]
-        ]
-      ],
-      "paint": {
-        "circle-radius": [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          13,
-          3,
-          18,
-          12
-        ],
-        "circle-color": "#f59e0b",
-        "circle-blur": 0.9,
-        "circle-opacity": 0.25
-      }
-    },
-    {
-      "id": "street_lights_core",
-      "type": "circle",
-      "source": "openmaptiles",
-      "source-layer": "transportation",
-      "minzoom": 14,
-      "filter": [
-        "all",
-        [
-          "!=",
-          [
-            "get",
-            "brunnel"
-          ],
-          "tunnel"
-        ],
-        [
-          "in",
-          [
-            "get",
-            "class"
-          ],
-          [
-            "literal",
-            [
-              "motorway",
-              "trunk",
-              "primary",
-              "secondary"
-            ]
-          ]
-        ]
-      ],
-      "paint": {
-        "circle-radius": [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          14,
-          1,
-          18,
-          3
-        ],
-        "circle-color": "#fde68a",
-        "circle-opacity": 0.75
-      }
-    },
-    {
       "id": "railway",
       "type": "line",
       "source": "openmaptiles",
@@ -895,7 +840,7 @@
         "rail"
       ],
       "paint": {
-        "line-color": "#475569",
+        "line-color": "#263f5c",
         "line-dasharray": [
           3,
           3
@@ -929,7 +874,7 @@
         2
       ],
       "paint": {
-        "line-color": "#64748b",
+        "line-color": "#466385",
         "line-width": [
           "interpolate",
           [
@@ -960,7 +905,7 @@
         4
       ],
       "paint": {
-        "line-color": "#475569",
+        "line-color": "#2c4666",
         "line-dasharray": [
           4,
           3
@@ -988,8 +933,8 @@
       "minzoom": 11,
       "maxzoom": 13.5,
       "paint": {
-        "fill-color": "#252c3d",
-        "fill-outline-color": "#323b52",
+        "fill-color": "#14253b",
+        "fill-outline-color": "#1e3654",
         "fill-opacity": [
           "interpolate",
           [
@@ -1001,7 +946,7 @@
           11,
           0,
           12,
-          0.72,
+          0.78,
           13.5,
           0
         ]
@@ -1040,11 +985,11 @@
             6
           ],
           0,
-          "#242c3d",
+          "#14253b",
           35,
-          "#2d374d",
+          "#1b314d",
           120,
-          "#384561"
+          "#213b5c"
         ],
         "fill-extrusion-height": [
           "interpolate",
@@ -1167,8 +1112,16 @@
             ]
           ]
         ],
+        "icon-text-fit": "both",
+        "icon-text-fit-padding": [
+          6,
+          6,
+          5,
+          6
+        ],
+        "icon-anchor": "center",
+        "icon-allow-overlap": false,
         "icon-rotation-alignment": "viewport",
-        "icon-size": 1.15,
         "symbol-placement": [
           "step",
           [
@@ -1189,8 +1142,13 @@
         "text-font": [
           "Noto Sans Bold"
         ],
+        "text-anchor": "center",
+        "text-offset": [
+          0,
+          0.14
+        ],
         "text-rotation-alignment": "viewport",
-        "text-size": 10.5
+        "text-size": 11
       },
       "paint": {
         "text-color": "#ffffff"
@@ -1367,7 +1325,7 @@
         "text-size": 10
       },
       "paint": {
-        "text-color": "#202124"
+        "text-color": "#0d192b"
       }
     },
     {
@@ -1407,8 +1365,8 @@
         ]
       },
       "paint": {
-        "text-color": "#e8eaed",
-        "text-halo-color": "rgba(20, 25, 38, 0.92)",
+        "text-color": "#cbd9ea",
+        "text-halo-color": "rgba(10, 20, 34, 0.92)",
         "text-halo-width": 2
       }
     },
@@ -1468,97 +1426,6 @@
         ]
       ],
       "layout": {
-        "icon-image": [
-          "match",
-          [
-            "get",
-            "class"
-          ],
-          [
-            "restaurant",
-            "cafe",
-            "fast_food",
-            "bar",
-            "pub",
-            "bakery",
-            "ice_cream"
-          ],
-          "gpin_dining",
-          [
-            "shop",
-            "supermarket",
-            "grocery",
-            "mall",
-            "convenience",
-            "department_store",
-            "clothes"
-          ],
-          "gpin_shopping",
-          [
-            "hospital",
-            "clinic",
-            "pharmacy",
-            "doctors",
-            "dentist"
-          ],
-          "gpin_medical",
-          [
-            "park",
-            "garden",
-            "nature_reserve",
-            "pitch",
-            "playground",
-            "stadium"
-          ],
-          "gpin_park",
-          [
-            "hotel",
-            "motel",
-            "lodging",
-            "hostel",
-            "guest_house"
-          ],
-          "gpin_lodging",
-          [
-            "museum",
-            "attraction",
-            "monument",
-            "viewpoint",
-            "cinema",
-            "theatre"
-          ],
-          "gpin_attraction",
-          [
-            "fuel",
-            "charging_station"
-          ],
-          "gpin_fuel",
-          [
-            "parking",
-            "bus",
-            "railway",
-            "airport",
-            "ferry"
-          ],
-          "gpin_transit",
-          "gpin_default"
-        ],
-        "icon-size": [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          14,
-          0.85,
-          18,
-          1.1
-        ],
-        "icon-anchor": "bottom",
-        "icon-allow-overlap": false,
-        "icon-padding": 5,
         "text-field": [
           "coalesce",
           [
@@ -1588,9 +1455,9 @@
         ],
         "text-offset": [
           0,
-          0.3
+          0
         ],
-        "text-anchor": "top",
+        "text-anchor": "center",
         "text-max-width": 8,
         "text-optional": true
       },
@@ -1620,7 +1487,7 @@
             "department_store",
             "clothes"
           ],
-          "#8ab4f8",
+          "#7fb5f9",
           [
             "hospital",
             "clinic",
@@ -1637,7 +1504,7 @@
             "playground",
             "stadium"
           ],
-          "#81c995",
+          "#6ad1a3",
           [
             "hotel",
             "motel",
@@ -1645,7 +1512,7 @@
             "hostel",
             "guest_house"
           ],
-          "#c58af9",
+          "#c084fc",
           [
             "museum",
             "attraction",
@@ -1654,7 +1521,7 @@
             "cinema",
             "theatre"
           ],
-          "#78d9ec",
+          "#d8b4fe",
           [
             "fuel",
             "charging_station",
@@ -1664,10 +1531,10 @@
             "airport",
             "ferry"
           ],
-          "#bdc1c6",
-          "#e8eaed"
+          "#9fb4cc",
+          "#b9cde3"
         ],
-        "text-halo-color": "rgba(20, 25, 38, 0.95)",
+        "text-halo-color": "rgba(10, 20, 34, 0.95)",
         "text-halo-width": 2.0
       }
     },
@@ -1721,8 +1588,8 @@
         ]
       },
       "paint": {
-        "text-color": "#f8f9fa",
-        "text-halo-color": "rgba(20, 25, 38, 0.95)",
+        "text-color": "#e6eef8",
+        "text-halo-color": "rgba(10, 20, 34, 0.95)",
         "text-halo-width": 2.2
       }
     }

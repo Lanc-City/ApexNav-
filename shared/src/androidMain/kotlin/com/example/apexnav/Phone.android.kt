@@ -63,12 +63,6 @@ actual object Phone {
 
     actual fun copy(text: String) { clip.setPrimaryClip(ClipData.newPlainText("LancNav", text)) }
 
-    actual fun hasCopiedText(): Boolean =
-        clip.primaryClipDescription?.let { it.hasMimeType("text/plain") || it.hasMimeType("text/uri-list") } == true
-
-    actual fun paste(): String? =
-        clip.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
-
     actual fun openLocationSettings() {
         runCatching {
             ctx.startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

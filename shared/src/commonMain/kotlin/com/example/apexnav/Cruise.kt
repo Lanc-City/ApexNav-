@@ -158,7 +158,6 @@ class Cruise(private val scope: CoroutineScope) {
             val merged = LinkedHashMap<String, WazeAlert>()
             for (a in (fromMap ?: emptyList()) + (live ?: emptyList())) merged[a.id] = a
             waze = merged.values.toList()
-            WazeHistory.record(waze)
         }
     }
 

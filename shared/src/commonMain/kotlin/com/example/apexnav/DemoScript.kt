@@ -30,9 +30,8 @@ object DemoScript {
         if (s != "welcome" && s != "wazeintro") { st.welcomed = true; st.wazeAsked = true }
         // Settings stay between runs: only the trains step has its layers on.
         if (s != "rail") { st.terrain = false; st.transitLines = false }
-        // The map button's choice and the zoom setting are kept too: start each shot from the usual view.
+        // The map button's choice is kept too: start each shot from the usual view.
         st.driveLook = MapLook.TILTED
-        st.mapZoom = if (s == "closer") MapZoom.CLOSER else if (s == "wider") MapZoom.WIDER else MapZoom.NORMAL
         model.scope.launch { run(model, s) }
     }
 
@@ -92,7 +91,7 @@ object DemoScript {
      * alerts on, ":dark" dark theme, ":sat" satellite map, ":flat" the same speed the whole way,
      * ":fast" about 15% over the limit (to see the camera warnings turn red).
      */
-    private class TestDrive(val start: LatLng, val to: Place, val mode: TravelMode = TravelMode.DRIVE)
+    private class TestDrive(val start: LatLng, val to: Place)
 
     private val longDrives = mapOf(
         // New York to Philadelphia: city streets, highway junctions, merges.
@@ -115,10 +114,6 @@ object DemoScript {
         "bridge" to TestDrive(LatLng(40.6413, -73.7781), Place("demo-bayridge", "Bay Ridge", LatLng(40.6265, -74.0288), "demo")),
         // Up the avenue through town.
         "uptown" to TestDrive(LatLng(40.7128, -74.0060), Place("demo-uptown", "Uptown", LatLng(40.8075, -73.9626), "demo")),
-        // On foot across town: Central station to the park.
-        "walk" to TestDrive(LatLng(40.7527, -73.9772), Place("demo-park", "Bryant Park", LatLng(40.7536, -73.9832), "demo"), TravelMode.WALK),
-        // By bike: across the bridge to the waterfront.
-        "bike" to TestDrive(LatLng(40.7128, -74.0060), Place("demo-dumbo", "DUMBO", LatLng(40.7033, -73.9881), "demo"), TravelMode.BIKE),
     )
 
     private suspend fun longDrive(model: AppModel, what: String) {
@@ -138,18 +133,17 @@ object DemoScript {
         model.select(d.to); delay(2000)
         model.openDirections(d.to)
         delay(1000)
-        if (d.mode != TravelMode.DRIVE) model.setMode(d.mode)
         for (i in 0 until 60) { if (model.directions?.route != null) break; delay(1000) }
         val r = model.directions?.route
-        klog("ApexNavTrace", "test drive $what (${d.mode}): ${r?.let { "${(it.distanceMeters / 1000).toInt()} km, ${(it.durationSeconds / 60).toInt()} min, ${it.maneuvers.size} steps" } ?: "no route: ${model.directions?.errors}"}")
+        klog("ApexNavTrace", "test drive $what (${TravelMode.DRIVE}): ${r?.let { "${(it.distanceMeters / 1000).toInt()} km, ${(it.durationSeconds / 60).toInt()} min, ${it.maneuvers.size} steps" } ?: "no route: ${model.directions?.errors}"}")
         if (r == null) return
         delay(2000)
         model.startNavigation(); delay(3000)
         val t0 = nowMillis()
         val average = r.distanceMeters / r.durationSeconds
-        val flat = when (d.mode) { TravelMode.WALK -> 1.4; TravelMode.BIKE -> 5.0; TravelMode.DRIVE -> (average * 1.05).coerceIn(8.0, 31.0) }
+        val flat = (average * 1.05).coerceIn(8.0, 31.0)
         drive(model, if ("off" in flags) 0.5 else null, speed0 = flat, maxSeconds = 5 * 3600,
-            realistic = d.mode == TravelMode.DRIVE && "flat" !in flags)
+            realistic = "flat" !in flags)
         klog("ApexNavTrace", "test drive $what took ${(nowMillis() - t0) / 60_000} min")
     }
 
@@ -171,7 +165,7 @@ object DemoScript {
         return kotlin.math.min(limit, brake).coerceIn(3.0, 33.0)
     }
 
-    /** Made-up Waze reports around Fairview, so the badges and the heat map show even if Waze turns the build away. */
+    /** Made-up Waze reports around Fairview, so the badges show even if Waze turns the build away. */
     private fun demoWaze(): List<WazeAlert> {
         val c = LatLng(40.7580, -73.9855)
         var seed = 7UL
@@ -224,8 +218,6 @@ object DemoScript {
                 return
             }
             "pickhome" -> { model.picking = PickKind.HOME; return }
-            // Choosing an area for an offline map, over Fairview.
-            "offlinepick" -> { delay(3000); center(model, 40.7580, -73.9855, 10.5); OfflineMaps.picking = true; return }
             // The saved drives list, with two made-up trips.
             "drives" -> {
                 val now = nowMillis()
@@ -235,15 +227,7 @@ object DemoScript {
                 }
                 model.tab = AppTab.SAVED; model.showDrives = true; return
             }
-            "settings", "wazesettings", "diagnostics", "offlinesettings" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
-            "transit" -> {
-                // New York to Boston: trains.
-                val to = Place("demo-southstation", "Boston South Station", LatLng(42.3523, -71.0552), "demo")
-                model.select(to); delay(2000)
-                model.openDirections(to)
-                model.showTransit()
-                return
-            }
+            "settings", "wazesettings", "diagnostics" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
             "cameras" -> { center(model, 48.137, 11.575, 12.5); return }
             "rail" -> {
                 // New York with the train and subway lines and hill shading on.
@@ -252,7 +236,7 @@ object DemoScript {
             }
             "wazedemo", "wazetap" -> {
                 st.waze = true; st.wazeOnMap = true
-                st.wazeKinds = WazeAlert.Kind.entries.toSet(); st.wazeMaxAge = 0
+                st.wazeKinds = WazeAlert.Kind.entries.toSet()
                 val list = demoWaze()
                 center(model, 40.7580, -73.9855, 13.6)
                 delay(2000)
@@ -289,7 +273,6 @@ object DemoScript {
             "cruise" -> {
                 // Driving with no route: along Broadway in Lower Manhattan at about 38 mph,
                 // so the driving view starts by itself and the car glides low on the screen.
-                AppSettings.autoDrive = true
                 val road = listOf(LatLng(40.72924, -73.99197), LatLng(40.72975, -73.99154), LatLng(40.72999, -73.99118), LatLng(40.73018, -73.99096), LatLng(40.73064, -73.99063), LatLng(40.73118, -73.99192), LatLng(40.73018, -73.99276), LatLng(40.72298, -73.99885), LatLng(40.71524, -74.00542), LatLng(40.71305, -74.00723), LatLng(40.71148, -74.00858), LatLng(40.71139, -74.00866), LatLng(40.71135, -74.00875), LatLng(40.71097, -74.00906), LatLng(40.71085, -74.00913), LatLng(40.70927, -74.01049), LatLng(40.70580, -74.01336), LatLng(40.70566, -74.01334), LatLng(40.70546, -74.01336), LatLng(40.70532, -74.01335), LatLng(40.70483, -74.01332))
                 val cum = Geo.cumulative(road)
                 LocationService.simulating = true
@@ -326,18 +309,6 @@ object DemoScript {
                 center(model, 40.7500, -73.9880, 14.2, bearing = 35.0); return
             }
             "board" -> { model.select(Place("demo-grandcentral", "Grand Central Terminal", LatLng(40.7527, -73.9772), "demo", category = "Train station")); return }
-            "streetview" -> {
-                // A fixed place in the town center, so every run looks the same way.
-                val hall = Place("demo-library", "Public Library", LatLng(40.7532, -73.9822), "demo", category = "Library")
-                model.select(hall)
-                // What Google sends back for the pictures, for the build's log.
-                val pano = StreetView.find(hall.location)
-                if (pano == null) { klog("ApexNavTrace", "street view: no panorama"); return }
-                val thumb = Http.getOrNull(StreetView.thumbnailUrl(pano, 0.0))
-                val tile = Http.getOrNull(StreetView.tileUrl(pano, 0, 0, 1))
-                klog("ApexNavTrace", "street view: pano ${pano.id} thumbnail ${thumb?.code} ${thumb?.body?.size} bytes ${thumb?.headers?.get("content-type")}; tile ${tile?.code} ${tile?.body?.size} bytes")
-                return
-            }
             "wazemap" -> {
                 st.waze = true; st.wazeOnMap = true
                 st.wazeKinds = WazeAlert.Kind.entries.toSet()
