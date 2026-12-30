@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val apexNavVersion = (project.findProperty("appVersionName") as String?) ?: "0.8.14"
+val apexNavVersion = (project.findProperty("appVersionName") as String?) ?: "1.0.0"
 val apexNavCode = apexNavVersion.split(".").map { it.toIntOrNull() ?: 0 }.let { (it.getOrElse(0) { 0 } * 10000) + (it.getOrElse(1) { 0 } * 100) + it.getOrElse(2) { 0 } }
 
 android {
@@ -13,7 +13,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.example.apexnav"
+        applicationId = "com.lanccity.lancnav"
         minSdk = 26
         targetSdk = 35
         versionCode = apexNavCode

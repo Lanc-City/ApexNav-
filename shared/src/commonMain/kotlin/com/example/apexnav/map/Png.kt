@@ -3,7 +3,7 @@ package com.example.apexnav.map
 import com.example.apexnav.core.Bytes
 import com.example.apexnav.core.crc32
 
-/** A plain PNG writer for pictures ApexNav makes itself (the coloured heat map tiles). */
+/** A plain PNG writer for pictures LancNav makes itself. */
 object Png {
     /** [argb] pixels (not premultiplied), [w] by [h], as PNG file bytes. Stored without squeezing: quick, and the map reads it from memory. */
     fun encode(argb: IntArray, w: Int, h: Int): ByteArray {

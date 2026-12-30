@@ -1,21 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What a cloud backup and a phone-to-phone copy leave out (Android 12 and newer). The same list
-     as backup_rules.xml: the anonymous road alerts sign-in and the offline maps. -->
+     as backup_rules.xml: the anonymous road alerts sign-in. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="apexnav.xml" />
-        <exclude domain="file" path="apexnav-map.db" />
-        <exclude domain="file" path="apexnav-map.db-journal" />
-        <exclude domain="file" path="apexnav-map.db-wal" />
-        <exclude domain="file" path="apexnav-map.db-shm" />
-        <exclude domain="file" path="offline-style.json" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="apexnav.xml" />
-        <exclude domain="file" path="apexnav-map.db" />
-        <exclude domain="file" path="apexnav-map.db-journal" />
-        <exclude domain="file" path="apexnav-map.db-wal" />
-        <exclude domain="file" path="apexnav-map.db-shm" />
-        <exclude domain="file" path="offline-style.json" />
     </device-transfer>
 </data-extraction-rules>

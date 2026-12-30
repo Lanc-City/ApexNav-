@@ -170,20 +170,3 @@ class WazeTests {
     }
 }
 
-class PoliceRiskTests {
-    @Test fun score() {
-        val road = listOf(LatLng(40.75, -74.2), LatLng(40.75, -74.16))
-        val now = nowMillis()
-        val day = 86_400_000L
-        assertEquals(0, PoliceRisk.score(road, emptyList(), 0, now))
-        assertEquals(PoliceRisk.Level.HIGH, PoliceRisk.level(PoliceRisk.score(road, emptyList(), 1, now)))
-        val near = List(2) { PoliceRisk.Report(LatLng(40.7502, -74.18), now - day * 7) }
-        val far = List(20) { PoliceRisk.Report(LatLng(40.85, -74.18), now) }
-        assertEquals(PoliceRisk.Level.MEDIUM, PoliceRisk.level(PoliceRisk.score(road, near, 0, now)))
-        assertEquals(0, PoliceRisk.score(road, far, 0, now))
-        val old = near.map { PoliceRisk.Report(it.location, now - day * 360) }
-        assertEquals(PoliceRisk.Level.LOW, PoliceRisk.level(PoliceRisk.score(road, old, 0, now)))
-        assertEquals(0, PoliceRisk.score(emptyList(), near, 0, now))
-        assertTrue(PoliceRisk.score(emptyList(), emptyList(), 1, now) > 60)
-    }
-}

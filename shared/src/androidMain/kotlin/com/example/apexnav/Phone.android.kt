@@ -61,13 +61,7 @@ actual object Phone {
 
     private val clip get() = AndroidHost.app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
-    actual fun copy(text: String) { clip.setPrimaryClip(ClipData.newPlainText("ApexNav", text)) }
-
-    actual fun hasCopiedText(): Boolean =
-        clip.primaryClipDescription?.let { it.hasMimeType("text/plain") || it.hasMimeType("text/uri-list") } == true
-
-    actual fun paste(): String? =
-        clip.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
+    actual fun copy(text: String) { clip.setPrimaryClip(ClipData.newPlainText("LancNav", text)) }
 
     actual fun openLocationSettings() {
         runCatching {

@@ -137,7 +137,7 @@ fun WelcomeScreen() {
     IntroPage("Get started", {
         s.noGoogle = openOnly
         // Waze's live reports go with the Google choice (Waze is Google's): on with "Best results",
-        // off with "Open data only". No second question; it's a switch in Settings, Road alerts.
+        // off with "Open data only". No second question; it's a switch in Settings, Waze reports.
         if (!s.wazeAsked) s.waze = !openOnly
         s.wazeAsked = true
         s.welcomed = true
@@ -149,7 +149,7 @@ fun WelcomeScreen() {
         ) {
             ApexNavBadge(Modifier.size(72.dp), cornerRadius = 20.dp)
             Text(
-                "Welcome to ApexNav",
+                "Welcome to LancNav",
                 fontSize = 32.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = primaryText,
@@ -166,7 +166,7 @@ fun WelcomeScreen() {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             IntroOption(
                 title = "Best results",
-                detail = "Search, place details, live traffic and routes from Google, and live road alerts from Waze (a beta that may stop working), all asked anonymously. The map itself is open data.",
+                detail = "Search, place details, live traffic and routes from Google, and live Waze reports (a beta that may stop working), all asked anonymously. The map itself is open data.",
                 icon = Icons.Filled.AutoAwesome,
                 picked = !openOnly,
                 badge = "Recommended",
@@ -178,13 +178,11 @@ fun WelcomeScreen() {
                 detail = "Nothing is sent to Google. Search from OpenStreetMap and routes from open servers.",
                 icon = Icons.Filled.Security,
                 picked = openOnly,
-                badge = "Offline-first",
-                badgeHighlight = false,
                 tag = "welcome_option_open_data",
             ) { openOnly = true }
         }
         Text(
-            "You can change this any time in Settings. Next, ApexNav asks to use your location, so it can show where you are and guide you.",
+            "You can change this any time in Settings. Next, LancNav asks to use your location, so it can show where you are and guide you.",
             fontSize = KType.footnote,
             color = secondaryText,
             textAlign = TextAlign.Center,
@@ -209,19 +207,19 @@ fun WazeIntroScreen() {
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Road alerts", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = primaryText)
+                Text("Waze reports", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = primaryText)
                 Text("BETA", fontSize = KType.caption, fontWeight = FontWeight.ExtraBold, color = Color.White,
                     modifier = Modifier.clip(CircleShape).background(Color(0xFFF29900)).padding(horizontal = 8.dp, vertical = 3.dp))
             }
-            Text(if (police) "Live police, crash and hazard reports from Waze drivers, on the map and as warnings while you drive, plus a police heat map and risk score."
+            Text(if (police) "Live police, crash and hazard reports from Waze drivers, on the map and as warnings while you drive."
                 else "Live road closures from Waze, on the map and as warnings while you drive.", fontSize = 20.sp, color = secondaryText)
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            IntroOption("Turn on road alerts", "ApexNav asks Waze anonymously about the area you're looking at and your route. Reports ApexNav sees are kept only on this phone.",
+            IntroOption("Turn on Waze reports", "LancNav asks Waze anonymously about the area you're looking at and your route.",
                 Icons.Filled.NotificationsActive, on) { on = true }
             IntroOption("Not now", "Nothing is sent to Waze.", Icons.Outlined.NotificationsOff, !on) { on = false }
         }
-        Text("This is a beta: Waze doesn't officially allow other apps to read its live map, so it may stop working. You can change this any time in Settings › Road alerts.",
+        Text("This is a beta: Waze doesn't officially allow other apps to read its live map, so it may stop working. You can change this any time in Settings › Waze reports.",
             fontSize = KType.footnote, color = secondaryText)
     }
 }

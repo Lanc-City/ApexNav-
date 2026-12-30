@@ -43,7 +43,7 @@ class CarSettingsScreen(context: CarContext, private val model: AppModel) : Scre
         list.addItem(
             Row.Builder()
                 .setTitle("Traffic & Alerts: ${if (s.wazeOn) "On" else "Off"}")
-                .addText("Tap to toggle live traffic and road alerts")
+                .addText("Tap to toggle live traffic and Waze reports")
                 .setOnClickListener {
                     s.waze = !s.waze
                     invalidate()

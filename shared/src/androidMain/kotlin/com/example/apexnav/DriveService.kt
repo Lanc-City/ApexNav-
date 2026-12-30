@@ -28,7 +28,7 @@ class DriveService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Driving", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shown while ApexNav is guiding you"
+                description = "Shown while LancNav is guiding you"
                 setShowBadge(false)
             })
         }
@@ -36,7 +36,7 @@ class DriveService : Service() {
             // Notifications turned off in ApexNav's settings: Android still wants one line while an app
             // uses GPS in the background, so it is the smallest there is, and not on the lock screen.
             nm.createNotificationChannel(NotificationChannel(QUIET, "Driving (quiet)", NotificationManager.IMPORTANCE_MIN).apply {
-                description = "The one line Android needs while ApexNav is guiding you, with notifications off in ApexNav"
+                description = "The one line Android needs while LancNav is guiding you, with notifications off in LancNav"
                 setShowBadge(false)
                 lockscreenVisibility = Notification.VISIBILITY_SECRET
             })
@@ -71,7 +71,7 @@ class DriveService : Service() {
         private const val STOP = "com.example.apexnav.STOP_DRIVE"
         private var running = false
         private var quiet = false
-        private var title = "Driving with ApexNav"
+        private var title = "Driving with LancNav"
         private var text = "Tap to go back to the map"
         private var shownAt = 0L
         private var turn: ManeuverType? = null
@@ -84,7 +84,7 @@ class DriveService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             // Bigger when a turn is coming: the turn arrow beside it, and the line opens out in full.
             if (quiet) return NotificationCompat.Builder(c, QUIET)
-                .setSmallIcon(notificationIcon).setContentTitle("ApexNav is guiding you").setContentIntent(open)
+                .setSmallIcon(notificationIcon).setContentTitle("LancNav is guiding you").setContentIntent(open)
                 .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setSilent(true)
                 .setVisibility(NotificationCompat.VISIBILITY_SECRET).setPriority(NotificationCompat.PRIORITY_MIN).build()
             val b = NotificationCompat.Builder(c, CHANNEL)
@@ -123,7 +123,7 @@ class DriveService : Service() {
             // Without location access Android refuses a location service, and that refusal ends the app.
             if (ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
                 ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
-            title = "Driving with ApexNav"; text = "Tap to go back to the map"; turn = null
+            title = "Driving with LancNav"; text = "Tap to go back to the map"; turn = null
             running = runCatching { c.startForegroundService(Intent(c, DriveService::class.java)) }.isSuccess
         }
 

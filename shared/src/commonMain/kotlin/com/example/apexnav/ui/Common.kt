@@ -287,42 +287,6 @@ fun PageBottomFade(modifier: Modifier = Modifier) {
 
 
 
-object PoliceRiskColors {
-    fun color(l: PoliceRisk.Level) = when (l) {
-        PoliceRisk.Level.HIGH -> Color(0xFFDC2626)
-        PoliceRisk.Level.MEDIUM -> Color(0xFFF59E0B)
-        PoliceRisk.Level.LOW -> Color(0xFF16A34A)
-    }
-}
-
-fun PoliceRisk.Level.word() = name.lowercase().replaceFirstChar { it.uppercase() }
-
-@Composable
-fun PoliceRiskChip(score: Int, label: String = "Police risk") {
-    val level = PoliceRisk.level(score)
-    val fg = if (level == PoliceRisk.Level.MEDIUM) Color(0xFF1F1300) else Color.White
-    Row(Modifier.height(36.dp).clip(CircleShape).background(PoliceRiskColors.color(level)).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(Icons.Filled.Shield, null, tint = fg, modifier = Modifier.size(17.dp))
-        Text("$label: ${level.word()}", color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-/**
- * Bottom left of the map, with Waze on. One label at most, so the map stays clear: the police risk
- * here, and only when it isn't low. The heat map's key shows for a few seconds after the heat map
- * is switched on, then goes; the count of live reports is on the Layers screen.
- */
-@Composable
-fun WazeMapChips(model: AppModel) {
-    val s = AppSettings
-    if (!s.wazeOn || !s.wazeOnMap) return
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val risk = model.areaRisk
-        if (s.policeRisk && risk != null && PoliceRisk.level(risk) != PoliceRisk.Level.LOW) PoliceRiskChip(risk)
-    }
-}
-
 /** "Carry on to Corner Market?": the trip that was going when ApexNav closed, back in one tap. */
 @Composable
 fun ResumeCard(trip: SavedTrip, onGo: () -> Unit, onClose: () -> Unit) {
@@ -363,13 +327,13 @@ fun StatusCards(offlineShown: Boolean = false) {
     val fix = loc.last
     when {
         loc.denied || DemoScript.step == "locationoff" -> StatusCard(Icons.Filled.LocationOff, Vela.closed, "Location is off",
-            "ApexNav needs it to show where you are and to guide you.", "Turn on") { LocationService.openSettings() }
+            "LancNav needs it to show where you are and to guide you.", "Turn on") { LocationService.openSettings() }
         loc.authorized && loc.systemOff -> StatusCard(Icons.Filled.LocationOff, Vela.closed, "Location is off",
             "Turn on Location on this phone to see where you are and get directions.", "Turn on") {
             Phone.openLocationSettings()
         }
         loc.authorized && loc.reducedAccuracy -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B), "Precise location is off",
-            "Allow precise location for ApexNav in Settings to improve your position.", "Settings") { LocationService.openSettings() }
+            "Allow precise location for LancNav in Settings to improve your position.", "Settings") { LocationService.openSettings() }
         loc.authorized && fix != null && fix.accuracy > 200 -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B), "Location is uncertain",
             "GPS accuracy is about ${fix.accuracy.toInt()} m. Move outdoors for a better fix.", null) {}
         !Connectivity.online && !offlineShown -> StatusCard(Icons.Filled.WifiOff, Color(0xFFF59E0B), "No internet connection",
@@ -507,31 +471,6 @@ fun IconRow(icon: ImageVector, text: String, sub: String? = null, trailing: Stri
  */
 @Composable
 expect fun FullScreenDialog(onDismiss: () -> Unit, dismissOnBack: Boolean = true, content: @Composable () -> Unit)
-
-/** Pick a day, then a time, in the phone's own style (12 or 24 hour clock). Gives back the moment picked. */
-@Composable
-fun DateTimePicker(initial: Long, dismiss: () -> Unit, picked: (Long) -> Unit) {
-    val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
-    val start = kotlin.time.Instant.fromEpochMilliseconds(initial).toLocalDateTime(zone)
-    // The date picker works in UTC days: hand it the local day as a UTC midnight.
-    val dayState = rememberDatePickerState(initialSelectedDateMillis = start.date.atStartOfDayIn(kotlinx.datetime.TimeZone.UTC).toEpochMilliseconds())
-    val timeState = rememberTimePickerState(start.hour, start.minute, LocalFormat.is24Hour)
-    var step by remember { mutableIntStateOf(0) }
-    if (step == 0) {
-        DatePickerDialog(dismiss, confirmButton = { TextButton({ step = 1 }) { Text("Next") } },
-            dismissButton = { TextButton(dismiss) { Text("Cancel") } }) { DatePicker(dayState) }
-    } else {
-        AlertDialog(dismiss,
-            confirmButton = {
-                TextButton({
-                    val day = dayState.selectedDateMillis?.let { kotlin.time.Instant.fromEpochMilliseconds(it).toLocalDateTime(kotlinx.datetime.TimeZone.UTC).date } ?: start.date
-                    picked(kotlinx.datetime.LocalDateTime(day, kotlinx.datetime.LocalTime(timeState.hour, timeState.minute)).toInstant(zone).toEpochMilliseconds())
-                }) { Text("Done") }
-            },
-            dismissButton = { TextButton(dismiss) { Text("Cancel") } },
-            text = { TimePicker(timeState) })
-    }
-}
 
 /** Modern ApexNav vector emblem: faceted metallic/cyan-blue navigation chevron on a deep obsidian-slate squircle. */
 @Composable

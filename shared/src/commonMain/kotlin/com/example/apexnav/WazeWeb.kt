@@ -36,7 +36,7 @@ object WazeWeb {
     private var waiting = mutableListOf<CancellableContinuation<Unit>>()
     private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    /** What happened last time, for Settings › Road alerts. */
+    /** What happened last time, for Settings › Waze reports. */
     @Volatile var note = "page: not tried"; private set
 
     fun install() {
@@ -155,7 +155,7 @@ object WazeWeb {
 
     private suspend fun hasPass(w: HiddenWebPage): Boolean = w.hasCookie("https://www.waze.com", "recaptcha-ca")
 
-    /** Road alerts off, or "Use ApexNav without Google": close the hidden page so its scripts stop too. */
+    /** Waze reports off, or "Use ApexNav without Google": close the hidden page so its scripts stop too. */
     fun shutDown() {
         reset()
         finish(ok = false)

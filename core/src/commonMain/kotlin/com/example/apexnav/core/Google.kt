@@ -9,7 +9,7 @@ import kotlinx.io.IOException
 class ApexNavError(message: String) : IOException(message) {
     companion object {
         fun http(code: Int) = ApexNavError("The server answered with error $code.")
-        fun unexpected() = ApexNavError("The search answer came back in a shape ApexNav doesn't understand.")
+        fun unexpected() = ApexNavError("The search answer came back in a shape LancNav doesn't understand.")
     }
 }
 
@@ -52,7 +52,7 @@ class GoogleClient {
 
     private suspend fun page(query: String, center: LatLng, spanMeters: Double?, offset: Int): List<Place> {
         val pb = SearchPb.build(query, center, spanMeters, offset)
-        val body = get(searchEndpoint + "&q=" + enc(query) + "&pb=" + enc(pb), "https://www.google.com/", true)
+        val body = fetch(searchEndpoint + "&q=" + enc(query) + "&pb=" + enc(pb), "https://www.google.com/", true)
         val root = GoogleJSON.parse(body) ?: throw ApexNavError.unexpected()
         return SearchParser.parse(root, center)
     }
@@ -63,7 +63,7 @@ class GoogleClient {
         ech += 1
         val span = spanMeters.coerceIn(2_000.0, 500_000.0)
         val pb = suggestPb.replace("{SPAN}", span.toString()).replace("{LNG}", near.lng.plain()).replace("{LAT}", near.lat.plain())
-        val body = get(suggestEndpoint + "&pb=" + enc(pb) + "&q=" + enc(query) + "&tch=1&ech=$ech", "https://www.google.com/", true)
+        val body = fetch(suggestEndpoint + "&pb=" + enc(pb) + "&q=" + enc(query) + "&tch=1&ech=$ech", "https://www.google.com/", true)
         return SuggestParser.parse(body, near)
     }
 
@@ -83,7 +83,7 @@ class GoogleClient {
     ): String {
         warm()
         val pb = DirectionsPb.build(origin, destination, mode, avoidHighways, avoidTolls, via)
-        return get(directionsEndpoint + "&pb=" + enc(pb), "https://www.google.com/", true)
+        return fetch(directionsEndpoint + "&pb=" + enc(pb), "https://www.google.com/", true)
     }
 
     /** The place's Google reviews, most relevant first; null when Google didn't answer as expected. */
@@ -91,7 +91,7 @@ class GoogleClient {
         val url = GoogleReviews.url(featureId) ?: return null
         return try {
             warm()
-            GoogleReviews.parse(get(url, "https://www.google.com/", true))
+            GoogleReviews.parse(fetch(url, "https://www.google.com/", true))
         } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
     }
 
@@ -104,6 +104,18 @@ class GoogleClient {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+        }
+    }
+
+    /** One short retry, because mobile data often drops or stalls the first Google request. */
+    private suspend fun fetch(url: String, referer: String?, xhr: Boolean): String {
+        try {
+            return get(url, referer, xhr)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            delay(350)
+            return get(url, referer, xhr)
         }
     }
 

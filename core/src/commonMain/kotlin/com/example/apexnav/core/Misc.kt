@@ -1,50 +1,7 @@
 package com.example.apexnav.core
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 import kotlin.math.*
-
-/** How likely police are on the road ahead, 0 to 100, from past Waze reports (time of day, recency) plus live ones. */
-object PoliceRisk {
-    enum class Level { LOW, MEDIUM, HIGH }
-    data class Report(val location: LatLng, val timeMillis: Long)
-
-    fun level(score: Int) = if (score >= 60) Level.HIGH else if (score >= 30) Level.MEDIUM else Level.LOW
-
-    fun score(ahead: List<LatLng>, past: List<Report>, live: Int, nowMillis: Long = nowMillis(),
-              radius: Double = 400.0, zone: TimeZone = TimeZone.currentSystemDefault()): Int {
-        if (ahead.size < 2) return if (live > 0) 70 else 0
-        val cum = Geo.cumulative(ahead)
-        val pad = radius / 111_000 * 1.5
-        val s = ahead.minOf { it.lat } - pad
-        val n = ahead.maxOf { it.lat } + pad
-        val padLng = pad / max(cos(ahead[0].lat * PI / 180), 0.2)
-        val w = ahead.minOf { it.lng } - padLng
-        val e = ahead.maxOf { it.lng } + padLng
-        val now = Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(zone)
-        val hour = now.hour
-        val weekend = now.dayOfWeek.isoDayNumber >= 6
-        var weight = 0.0
-        for (r in past) {
-            if (r.location.lat < s || r.location.lat > n || r.location.lng < w || r.location.lng > e) continue
-            if (Geo.project(r.location, ahead, cum).offset > radius) continue
-            val days = max((nowMillis - r.timeMillis) / 86_400_000.0, 0.0)
-            var x = 0.5.pow(days / 30)
-            val t = Instant.fromEpochMilliseconds(r.timeMillis).toLocalDateTime(zone)
-            val dh = min(abs(t.hour - hour), 24 - abs(t.hour - hour))
-            x *= if (dh <= 1) 1.5 else if (dh <= 3) 1.0 else 0.5
-            if ((t.dayOfWeek.isoDayNumber >= 6) == weekend) x *= 1.2
-            weight += x
-        }
-        val fromPast = 1 - exp(-weight / 4)
-        val fromLive = 1 - 0.3.pow(live.toDouble())
-        val combined = 1 - (1 - fromPast * 0.8) * (1 - fromLive * 0.95)
-        return (combined * 100).roundToInt()
-    }
-}
 
 /** When to say you're over the posted limit: a blip never speaks, a long stretch speaks once, slowing down re-arms it. */
 class SpeedingAlerts {

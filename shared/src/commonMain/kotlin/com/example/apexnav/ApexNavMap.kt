@@ -73,18 +73,16 @@ class ApexNavMap(private val model: AppModel) {
     /** ApexNav's blue on the map (your circle, the destination ring): bright at night, deeper by day. */
     private val routeFrom get() = if (dark) 0x60A5FAL else 0x2563EBL
     private val carInk get() = if (dark) 0x0E1522L else 0x0F172AL
-    /**
-     * The route line is the one thing no road looks like: white on the night map, dark navy by
-     * day. Blue highways, green main roads and grey streets can run right beside it and it still
-     * reads first (Matteo, 2026-12-10, after the teal line got lost next to highways).
-     */
-    private val routeFill get() = if (dark) 0xFFFFFFL else 0x16324AL
-    /** The thin rim round the line: blue at night, white by day. */
-    private val routeRim get() = if (dark) 0x3B82F6L else 0xFFFFFFL
+    /** Colours for the route lines and the muted alternatives, tuned to each active map style. */
+    private data class RouteColors(val fill: Long, val rim: Long, val outer: Long, val altFill: Long, val altEdge: Long)
+    private fun routeColors(): RouteColors = when (builtMode ?: styleMode) {
+        MapStyleMode.GOOGLE -> RouteColors(0xF8FBFFL, 0x38BDF8L, 0x07111FL, 0x8FA3C7L, 0x07111FL)
+        MapStyleMode.DAY -> RouteColors(0x16324AL, 0xFFFFFFL, 0x16324AL, 0x7D8CA5L, 0x3F4C63L)
+        MapStyleMode.DUSK -> RouteColors(0xF1F5FFL, 0x60A5FAL, 0x070C16L, 0x7989ABL, 0x070C16L)
+        MapStyleMode.NIGHT -> RouteColors(0xFFFFFFL, 0x3B82F6L, 0x0A0F1AL, 0x6B7AA0L, 0x080D16L)
+    }
     /** The turn chevrons sit on the route line, so they take the colour the line isn't. */
     private val turnChevron get() = if (dark) 0x2563EBL else 0xFFFFFFL
-    /** The outermost edge, so the rim never touches a road's own colour. */
-    private val routeOut get() = if (dark) 0x0A0F1AL else 0x16324AL
     /** The dark edge round the route, the turn chevrons and ApexNav's pills. */
     private val routeInk get() = if (dark) 0x0F172AL else 0x1E3A8AL
     /** Waze-style navigation traffic colors: blue (free-flowing/active route), amber (moderate), red (heavy), dark crimson (stopped/closed). */
@@ -123,7 +121,6 @@ class ApexNavMap(private val model: AppModel) {
         wazeAlerts = list
         wazeAt = now()
         model.wazeLiveCount = list.size
-        model.updateAreaRisk(list)
         lastWazeKey = ""
         render()
     }
@@ -139,8 +136,8 @@ class ApexNavMap(private val model: AppModel) {
     private fun now() = nowMillis()
 
     /**
-     * Builds ApexNav's style from the bundled Day, Dusk, or Night JSON asset (falling back to cached
-     * Liberty only if unavailable), then hands it to the map to load.
+     * Builds ApexNav's style from a bundled Google, Day, Dusk, or Night JSON asset (falling back to
+     * cached Liberty only if unavailable), then hands it to the map to load.
      */
     fun buildStyle(mode: MapStyleMode = styleMode, force: Boolean = false) {
         if (!force && (building != null || style != null)) return
@@ -158,7 +155,7 @@ class ApexNavMap(private val model: AppModel) {
             if (base == null) {
                 val cache = cacheDir() + "/liberty-style.json"
                 base = withContext(Dispatchers.Default) {
-                    (Disk.read(cache) ?: OfflineMaps.keptStyle())?.let { Json.obj(it) }
+                    Disk.read(cache)?.let { Json.obj(it) }
                 }
                 if (base != null) {
                     scope.launch(Dispatchers.Default) {
@@ -173,21 +170,17 @@ class ApexNavMap(private val model: AppModel) {
                     }
                     base = fresh?.let { Json.obj(it) }?.also { Disk.write(cache, fresh) }
                         ?: Disk.read(cache)?.let { Json.obj(it) }
-                        ?: OfflineMaps.keptStyle()?.let { Json.obj(it) }
                     if (base != null) break
                     delay(min(30_000L, 2_000L * (attempt + 1)))
                 }
             }
-            val online = Connectivity.online
-            // With offline maps on the phone, the map asks for the same issue of tiles they hold.
-            val b = OfflineMaps.styleFor(base ?: return@launch, online)
-            val st = Style(b)
+            val st = Style(base ?: return@launch)
             originalLabels.clear()
             if (!usingCustomStyle) {
                 for (l in st.layers) if (l.isSymbol) originalLabels[l.id] = Triple(l.textColor, l.textHaloColor, l.textHaloWidth)
             }
             MapStyler.reset()
-            MapIcons.register(st, dark)
+            MapIcons.register(st, dark, mode)
             addVelaLayers(st)
             style?.detach()
             style = st
@@ -221,7 +214,6 @@ class ApexNavMap(private val model: AppModel) {
                 org.maplibre.spatialk.geojson.Position(pos.target.lng, pos.target.lat), pos.zoom
             ))
         }
-        WazeHistory.onChange = { render() }
         LocationService.last?.let { moveToUserOnce(it) }
     }
 
@@ -242,17 +234,17 @@ class ApexNavMap(private val model: AppModel) {
         m.style = st
         styleReady = true
         styledDriving = null; styledNavigating = null
-        railBox = null; liveCamBox = null
-        trafficDimmed = null; lastResultsKey = ""; lastRouteKey = ""; lastMineKey = ""; lastPuckKey = ""; lastHeadKey = ""; lastNextRoadKey = ""; lastRoadNameKey = ""; lastCameraKey = ""; lastSignalsKey = ""; lastCrossingsKey = ""; lastWazeKey = ""; lastLiveKey = ""; lastMeKey = ""
+        railBox = null
+        trafficDimmed = null; lastResultsKey = ""; lastRouteKey = ""; lastMineKey = ""; lastPuckKey = ""; lastHeadKey = ""; lastNextRoadKey = ""; lastRoadNameKey = ""; lastCameraKey = ""; lastSignalsKey = ""; lastCrossingsKey = ""; lastWazeKey = ""; lastMeKey = ""
         LocationService.last?.let { pushFix(it) }
         render()
-        loadCameras(m); loadWazeCameras(m); loadWaze(m); loadLiveCams(m)
+        loadCameras(m); loadWazeCameras(m); loadWaze(m)
     }
 
     /** The camera stopped moving: fetch what the new view needs and redraw. */
     fun cameraIdle() {
         val m = map ?: return
-        loadCameras(m); loadWazeCameras(m); loadSurveillance(m); loadWaze(m); loadLiveCams(m); render(); loadRail(m); noteHeading(m)
+        loadCameras(m); loadWazeCameras(m); loadSurveillance(m); loadWaze(m); render(); loadRail(m); noteHeading(m)
         model.checkSearchHere()
     }
 
@@ -350,23 +342,27 @@ class ApexNavMap(private val model: AppModel) {
             }
             MapStyler.apply(style, dark)
         }
-        // ApexNav's own marks follow night and day too: the pictures, then the colours set when the layers were made.
-        MapIcons.register(style, dark)
+        // ApexNav's own marks follow the active map style too: the pictures, route lines, and ETA pills.
+        val mode = builtMode ?: styleMode
+        val rc = routeColors()
+        val bs = MapIcons.bubbleStyle(mode)
+        MapIcons.register(style, dark, mode)
         style.getLayer("vela-route-done")?.setProperties(lineColor(c(if (dark) 0x3F4A63 else 0xB5BCC9)))
-        style.getLayer("vela-route-alt-edge")?.setProperties(lineColor(c(if (dark) 0x0E1522 else 0x8E98AA)))
-        style.getLayer("vela-route-alt")?.setProperties(lineColor(c(if (dark) 0x5A6684 else 0xC9D0DC)))
+        style.getLayer("vela-route-alt-edge")?.setProperties(lineColor(c(rc.altEdge)))
+        style.getLayer("vela-route-alt")?.setProperties(lineColor(c(rc.altFill)))
         style.getLayer("vela-turn-arrow-edge")?.setProperties(lineColor(c(routeInk)))
         style.getLayer("vela-turn-arrow")?.setProperties(lineColor(c(turnChevron)))
-        style.getLayer("vela-route-edge")?.setProperties(lineColor(c(routeOut)))
-        style.getLayer("vela-route-rim")?.setProperties(lineColor(c(routeRim)))
+        style.getLayer("vela-route-edge")?.setProperties(lineColor(c(rc.outer)))
+        style.getLayer("vela-route-rim")?.setProperties(lineColor(c(rc.rim)))
         if (drawing?.isActive != true) style.getLayer("vela-route-line")?.setProperties(
-            lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(routeFill))), stop(1, color(c(routeFill))))))
+            lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(rc.fill))), stop(1, color(c(rc.fill))))))
+        style.getLayer("vela-route-bubble-0")?.setProperties(textColor(bs.altText))
+        style.getLayer("vela-route-bubble-1")?.setProperties(textColor(bs.selInk))
         for (id in listOf("vela-puck-circle", "vela-dest-ring", "vela-car-halo", "vela-car-teal")) style.getLayer(id)?.setProperties(circleColor(c(routeFrom)))
         for (id in listOf("vela-car-ink", "vela-car-arrow")) {
             val l = style.getLayer(id)
             if (l?.type == "fill") l.setProperties(fillColor(c(carInk))) else l?.setProperties(circleColor(c(carInk)))
         }
-        style.getLayer("vela-route-bubble-0")?.setProperties(textColor(if (dark) Color.WHITE else c(0x1F2635)))
         trafficColors.forEachIndexed { i, col ->
             style.getLayer("vela-route-traffic-$i")?.setProperties(lineColor(c(col)), lineBlur(0f))
         }
@@ -440,26 +436,18 @@ class ApexNavMap(private val model: AppModel) {
             .firstOrNull { style.getLayer(it) != null } ?: labels
         fun insertRoute(l: Layer) { if (aboveNames != null) style.addLayerBelow(l, aboveNames) else style.addLayer(l) }
         src("vela-route-flow", metrics = true)
+        val rc = routeColors()
         val done = line("vela-route-done", "vela-route-done", c(if (dark) 0x3F4A63 else 0xB5BCC9), 12f)
-        // Routes you could take instead: solid and dark, so the picked teal one is clearly the bright one.
-        val altEdge = line("vela-route-alt-edge", "vela-route-alt", c(if (dark) 0x0E1522 else 0x8E98AA), 13f)
-        val altFill = line("vela-route-alt", "vela-route-alt", c(if (dark) 0x5A6684 else 0xC9D0DC), 8f)
+        // Routes you could take instead: solid and muted, so the picked one is clearly the bright one.
+        val altEdge = line("vela-route-alt-edge", "vela-route-alt", c(rc.altEdge), 13f)
+        val altFill = line("vela-route-alt", "vela-route-alt", c(rc.altFill), 8f)
         // The route: a dark outer edge, a thin rim, then the fat solid line. Nothing on it moves.
         // Slow traffic melts into the line, and small still arrows show which way you're going.
-        val edge = line("vela-route-edge", "vela-route", c(routeOut), 18f)
-        val rim = line("vela-route-rim", "vela-route", c(routeRim), 14f)
-        val fill = line("vela-route-line", "vela-route", c(routeFill), 10f).withProperties(
-            lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(routeFill))), stop(1, color(c(routeFill))))))
+        val edge = line("vela-route-edge", "vela-route", c(rc.outer), 18f)
+        val rim = line("vela-route-rim", "vela-route", c(rc.rim), 14f)
+        val fill = line("vela-route-line", "vela-route", c(rc.fill), 10f).withProperties(
+            lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(rc.fill))), stop(1, color(c(rc.fill))))))
         listOf(done, altEdge, altFill, edge, rim, fill).forEach { insertRoute(it) }
-
-        src("vela-transit")
-        val walk = line("vela-transit-walk", "vela-transit", c(0x5F6368), 5f).withProperties(lineDasharray(arrayOf(0.1f, 1.8f)))
-        walk.setFilter(eq(get("walk"), literal(1)))
-        val rideEdge = line("vela-transit-edge", "vela-transit", c(0x1A1A1A, 0.55f), 10f)
-        rideEdge.setFilter(eq(get("walk"), literal(0)))
-        val ride = line("vela-transit-ride", "vela-transit", c(0x1F6FEB), 7f).withProperties(lineColor(toColor(get("color"))))
-        ride.setFilter(eq(get("walk"), literal(0)))
-        listOf(walk, rideEdge, ride).forEach { insert(it) }
         trafficColors.forEachIndexed { level, col ->
             val l = line("vela-route-traffic-$level", "vela-route-traffic", c(col), 10f).withProperties(lineBlur(0f))
             l.setFilter(eq(get("level"), literal(level)))
@@ -497,15 +485,6 @@ class ApexNavMap(private val model: AppModel) {
         style.addLayer(SymbolLayer("vela-crossings", "vela-crossings").withProperties(
             iconImage("level-crossing"), iconAllowOverlap(true), iconIgnorePlacement(true),
             iconSize(interpolate(linear(), zoom(), stop(13, 0.7f), stop(17, 1.0f)))).apply { minZoom = 13f })
-
-        // Live webcam photos, under the speed cameras: Windy webcams from zoom 6 (a region).
-        // Zoomed out over a busy area they join into numbered blue bubbles, like the speed cameras (Matteo, 2026-11-13).
-        grouped("vela-livecams")
-        style.addLayer(SymbolLayer("vela-livecams", "vela-livecams").withProperties(
-            iconImage(get("icon")), iconAllowOverlap(false), iconPadding(2f), iconAnchor(Property.ICON_ANCHOR_BOTTOM),
-            iconSize(interpolate(linear(), zoom(), stop(6, 0.6f), stop(9, 0.7f), stop(13, 0.9f), stop(16, 1.0f))))
-            .apply { minZoom = LiveCams.WEBCAM_MIN_ZOOM.toFloat(); setFilter(not(has("point_count"))) })
-        groupBubbles(style, "vela-livecams", 0x3B82F6, LiveCams.WEBCAM_MIN_ZOOM.toFloat())
 
         // Zoomed out over a busy city, cameras close together join into one bubble with a number.
         grouped("vela-cameras")
@@ -559,11 +538,12 @@ class ApexNavMap(private val model: AppModel) {
             textOffset(arrayOf(0f, 0.4f)), textOptional(true)))
 
         src("vela-route-bubbles")
+        val bs = MapIcons.bubbleStyle(builtMode ?: styleMode)
         for (selected in listOf(false, true)) {
             val b = SymbolLayer("vela-route-bubble-${if (selected) 1 else 0}", "vela-route-bubbles").withProperties(
                 iconImage(if (selected) "bubble-sel" else "bubble-alt"), iconTextFit(Property.ICON_TEXT_FIT_BOTH),
                 iconTextFitPadding(arrayOf(5f, 14f, 5f, 14f)), textField(get("label")), textFont(arrayOf("Noto Sans Bold")),
-                textSize(if (selected) 17f else 15f), textColor(if (selected) c(0x0E1522) else if (dark) Color.WHITE else c(0x1F2635)), iconAllowOverlap(true), textAllowOverlap(true))
+                textSize(if (selected) 17f else 15f), textColor(if (selected) bs.selInk else bs.altText), iconAllowOverlap(true), textAllowOverlap(true))
             b.setFilter(eq(get("sel"), literal(if (selected) 1 else 0)))
             style.addLayer(b)
         }
@@ -717,7 +697,6 @@ class ApexNavMap(private val model: AppModel) {
         renderRoutes(style)
         renderPuck(style)
         renderCameras(style)
-        renderLiveCams(m, style)
         renderSignals(style)
         renderCrossings(style)
         renderRoadName(style)
@@ -815,18 +794,12 @@ class ApexNavMap(private val model: AppModel) {
         val driving = model.nav?.route?.mode == TravelMode.DRIVE
         // Driving with or without a route: cameras stacked on one spot show as one pin.
         val tidy = driving || model.cruise != null
-        val key = "$tidy${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving${OfflineMaps.cameraVersion}"
+        val key = "$tidy${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving"
         if (key == lastCameraKey) return
         lastCameraKey = key
-        // The cameras kept with offline maps show with or without signal; ones just read from the network win.
-        val offline = OfflineMaps.cameras
-        val all = if (offline.isEmpty()) cameras.values else (offline.filter { !WazeCameras.isWaze(it) && it.id !in cameras } + cameras.values)
-        val mapped = all.filter { if (it.kind == RoadCamera.Kind.PLATE) s.plateCameras else s.speedCameras }
+        val mapped = cameras.values.filter { if (it.kind == RoadCamera.Kind.PLATE) s.plateCameras else s.speedCameras }
         // Waze's cameras join OpenStreetMap's; one both maps hold shows once.
-        val wazeKnown = if (!waze) emptyList() else WazeCameras.shared.known().let { known ->
-            val have = known.mapTo(HashSet()) { it.id }
-            known + offline.filter { WazeCameras.isWaze(it) && it.id !in have }
-        }
+        val wazeKnown = if (!waze) emptyList() else WazeCameras.shared.known()
         val shown = (if (waze) WazeCameras.merge(mapped, wazeKnown) else mapped)
             .filter { it.kind != RoadCamera.Kind.RED_LIGHT || s.redLightCameras }
             .let { if (tidy) onePinPerSpot(it) else it }
@@ -892,12 +865,11 @@ class ApexNavMap(private val model: AppModel) {
 
     private fun renderWaze(style: Style) {
         val s = model.settings
-        val history = WazeHistory.all
         val kinds = s.wazeKinds.map { it.key }.sorted().joinToString("")
         val live = model.nav?.liveAlerts ?: (if (model.directions != null) model.routeReports else emptyList())
         // While driving, reports off your route fade back so the ones you'll meet stand out.
         val route = if (model.nav?.route?.mode == TravelMode.DRIVE) model.nav?.route?.polyline ?: emptyList() else emptyList()
-        val key = "${s.wazeOn}${s.wazeOnMap}${s.wazeMaxAge}$kinds$wazeAt${history.size}${live.joinToString("") { it.id }}${route.size}${route.firstOrNull()?.lat ?: 0}"
+        val key = "${s.wazeOn}${s.wazeOnMap}$kinds$wazeAt${live.joinToString("") { it.id }}${route.size}${route.firstOrNull()?.lat ?: 0}"
         if (key == lastWazeKey) return
         lastWazeKey = key
         val ids = wazeAlerts.map { it.id }.toSet()
@@ -919,11 +891,6 @@ class ApexNavMap(private val model: AppModel) {
     /** Live Waze reports for the view and a margin, asked again after two minutes or when the map leaves the box. */
     fun loadWaze(m: MapHandle) {
         val s = model.settings
-        if (s.wazeOn && s.policeRisk) {
-            // Only around where you are: Waze is never asked about saved Home and Work.
-            val places = listOfNotNull(LocationService.last?.coord)
-            WazeHistory.sweepIfDue(places, scope)
-        }
         if (fakeWaze || !s.wazeOn || !s.wazeOnMap || m.cameraPosition.zoom < 10 || wazeFetch != null || now() - wazeFailedAt <= 60_000) return
         val waitMs = (if (model.nav != null) 90_000 else 5_000) - (now() - wazeAskedAt)
         if (waitMs > 0) {
@@ -960,9 +927,7 @@ class ApexNavMap(private val model: AppModel) {
             wazeAlerts = found
             wazeBox = if (live != null) liveBox else box
             wazeAt = now()
-            WazeHistory.record(found)
             model.wazeLiveCount = found.count { model.settings.shows(it) }
-            model.updateAreaRisk(found)
             render()
         }
     }
@@ -1077,12 +1042,13 @@ class ApexNavMap(private val model: AppModel) {
         val extras = listOf("vela-route-edge", "vela-route-rim", "vela-route-traffic-0", "vela-route-traffic-1", "vela-route-traffic-2", "vela-route-traffic-3")
         fun paint(upTo: Float) {
             val line = style.getLayer("vela-route-line") ?: return
+            val fillColor = routeColors().fill
             if (upTo >= 0.97f) {
-                line.setProperties(lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(routeFill))), stop(1, color(c(routeFill))))))
+                line.setProperties(lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(fillColor))), stop(1, color(c(fillColor))))))
             } else {
                 val at = max(0.01f, upTo)
-                line.setProperties(lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(routeFill))), stop(at, color(c(routeFill))),
-                    stop(at + 0.02f, color(c(routeFill, 0f))), stop(1, color(c(routeFill, 0f))))))
+                line.setProperties(lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(fillColor))), stop(at, color(c(fillColor))),
+                    stop(at + 0.02f, color(c(fillColor, 0f))), stop(1, color(c(fillColor, 0f))))))
             }
         }
         drawing?.cancel()
@@ -1248,20 +1214,21 @@ class ApexNavMap(private val model: AppModel) {
         // Mid-drive, after the Routes button: the other ways from here, to tap.
         val choices = n?.choices ?: emptyList()
         if (n != null) alts = choices
-        val trip = if (n == null) d?.pickedTrip else null
-        val key = (if (n == null) "" else "nav") + (trip?.id ?: "") + (main?.id ?: "") + alts.joinToString("") { it.id } + "${(from / 5).toInt()}" +
+        val key = (if (n == null) "" else "nav") + (main?.id ?: "") + alts.joinToString("") { it.id } + "${(from / 5).toInt()}" +
             (n?.nextManeuver?.alongMeters ?: "") + (main?.trafficSpans?.size ?: 0)
         if (n != null) startFlow()
         if (key == lastRouteKey) return
         lastRouteKey = key
-        style.getLayer("vela-route-edge")?.setProperties(lineOpacity(1f), lineColor(c(routeOut)))
+        val rc = routeColors()
+        style.getLayer("vela-route-edge")?.setProperties(lineOpacity(1f), lineColor(c(rc.outer)))
         if (drawing?.isActive != true) style.getLayer("vela-route-line")?.setProperties(
-            lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(routeFill))), stop(1, color(c(routeFill))))))
-        style.getLayer("vela-route-rim")?.setProperties(lineOpacity(1f), lineColor(c(routeRim)))
-        setShape(style, "vela-route-alt", alts.map { polyline(it.polyline) })
-        setShape(style, "vela-transit", trip?.legs?.filter { it.path.size >= 2 }?.map { leg ->
-            polyline(leg.path, mapOf("walk" to if (leg.isWalk) 1 else 0, "color" to hex(leg.color ?: 0x1F6FEB)))
-        } ?: emptyList())
+            lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(rc.fill))), stop(1, color(c(rc.fill))))))
+        style.getLayer("vela-route-rim")?.setProperties(lineOpacity(1f), lineColor(c(rc.rim)))
+        setShape(style, "vela-route-alt", alts.map { alt ->
+            // While choosing a route, each muted line carries its index so a tap picks it exactly.
+            if (n == null && d != null) polyline(alt.polyline, mapOf("idx" to d.current.indexOfFirst { it.id == alt.id }))
+            else polyline(alt.polyline)
+        })
         val r = main
         if (r == null) {
             for (id in listOf("vela-route", "vela-route-flow", "vela-route-traffic", "vela-route-bubbles", "vela-route-done", "vela-turn-arrow", "vela-next-road", "vela-alert", "vela-alert-ring")) setShape(style, id, emptyList())
@@ -1404,44 +1371,6 @@ class ApexNavMap(private val model: AppModel) {
 
     private suspend fun MapHandle.at(b: FloatArray, vararg layers: String) = queryRenderedFeatures(b[0], b[1], b[2], b[3], *layers)
 
-    private var lastLiveKey = ""
-    /** The box the drawn webcam dots cover, so panning inside it redraws nothing. */
-    private var liveCamBox: Box? = null
-
-    /** Webcam dots for what's on screen (plus a margin), never while driving. */
-    private fun renderLiveCams(m: MapHandle, style: Style) {
-        val s = model.settings
-        // Webcams only from a region's zoom.
-        val zoom = m.cameraPosition.zoom
-        val on = model.nav == null && s.showsWebcams && zoom >= LiveCams.WEBCAM_MIN_ZOOM
-        val b = m.visibleBounds ?: return
-        val dLat = (b.latitudeNorth - b.latitudeSouth) * 0.5
-        val dLng = (b.longitudeEast - b.longitudeWest) * 0.5
-        val inside = liveCamBox?.let { b.latitudeSouth >= it.s && b.latitudeNorth <= it.n && b.longitudeWest >= it.w && b.longitudeEast <= it.e } ?: false
-        // Switched on from Layers or Settings: ask for the webcams now, not only after the next pan.
-        if (on) loadLiveCams(m)
-        val key = "$on${LiveCamStore.version}"
-        if (key == lastLiveKey && (!on || inside)) return
-        lastLiveKey = key
-        liveCamBox = if (on) Box(b.latitudeSouth - dLat, b.longitudeWest - dLng, b.latitudeNorth + dLat, b.longitudeEast + dLng) else null
-        val lb = liveCamBox
-        val features = if (lb == null) emptyList() else
-            LiveCamStore.cams(lb.s, lb.w, lb.n, lb.e).map { c ->
-                point(c.location, mapOf("id" to c.id, "icon" to "livecam-web"))
-            }
-        setShape(style, "vela-livecams", features)
-    }
-
-    /** Windy's webcams around what's on screen. */
-    fun loadLiveCams(m: MapHandle) {
-        val s = model.settings
-        if (model.nav != null || !s.showsWebcams || m.cameraPosition.zoom < LiveCams.WEBCAM_MIN_ZOOM) return
-        val b = m.visibleBounds ?: return
-        val c = LatLng((b.latitudeSouth + b.latitudeNorth) / 2, (b.longitudeWest + b.longitudeEast) / 2)
-        val span = LatLng(b.latitudeSouth, b.longitudeWest).distanceTo(LatLng(b.latitudeNorth, b.longitudeEast)) / 1000
-        LiveCamStore.loadWindy(c, span)
-    }
-
     private fun str(f: FoundFeature, k: String): String? = f.string(k)
 
     /** A tap on the map: the thing tapped opens (looked up once the map says what's there). */
@@ -1489,7 +1418,7 @@ class ApexNavMap(private val model: AppModel) {
             wazeAlerts.firstOrNull { it.id == id }?.let { haptic(); model.wazeInfo = it; return true }
         }
         // A numbered bubble: zoom in until it splits into its icons.
-        m.at(box, "vela-waze-group-bubble", "vela-cameras-bubble", "vela-livecams-bubble").firstOrNull()?.let { f ->
+        m.at(box, "vela-waze-group-bubble", "vela-cameras-bubble").firstOrNull()?.let { f ->
             f.point?.let { p ->
                 m.animateCamera(CameraUpdateFactory.newLatLngZoom(p, min(m.cameraPosition.zoom + 2, 15.0)))
                 return true
@@ -1498,14 +1427,6 @@ class ApexNavMap(private val model: AppModel) {
         m.at(box, "vela-waze-group").firstOrNull()?.let { f ->
             val id = str(f, "id")
             wazeAlerts.firstOrNull { it.id == id }?.let { haptic(); model.wazeInfo = it; return true }
-        }
-        m.at(box, "vela-livecams").firstOrNull()?.let { f ->
-            str(f, "id")?.let { LiveCamStore.cam(it) }?.let {
-                haptic()
-                model.liveCamRoute = emptyList()
-                model.liveCam = it
-                return true
-            }
         }
         m.at(box, "vela-cameras").firstOrNull()?.let { f ->
             str(f, "surveillanceId")?.toLongOrNull()?.let { id -> surveillance[id]?.let { model.surveillanceInfo = it; return true } }

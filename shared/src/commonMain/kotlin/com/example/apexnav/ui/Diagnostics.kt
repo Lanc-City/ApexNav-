@@ -40,7 +40,7 @@ fun DiagnosticsSettings(model: AppModel) {
     // Each check with a tick or a cross once it's done (null while it runs).
     var checks by remember { mutableStateOf<List<Pair<String, Boolean?>>>(emptyList()) }
 
-    SettingsGroup(footer = "Checks that Waze and OpenStreetMap answer, and puts that with your ApexNav version, phone model and settings into a small file " +
+    SettingsGroup(footer = "Checks that Waze and OpenStreetMap answer, and puts that with your LancNav version, phone model and settings into a small file " +
         "to send with a bug report. Nothing is sent until you share it. The map picture can show where you are, so leave it off unless it helps.") {
         ToggleRow("Include a picture of the map", null, 0L, includeMap) { includeMap = it }
         HorizontalDivider()
@@ -92,16 +92,15 @@ private suspend fun runDiagnostics(model: AppModel, includeMap: Boolean, progres
     val s = AppSettings
     val map = if (includeMap) model.mapPicture() else null
     val lines = mutableListOf(
-        "ApexNav diagnostics",
+        "LancNav diagnostics",
         "Created (UTC): ${Clock.System.now()}",
-        "ApexNav: ${Phone.appVersion}",
+        "LancNav: ${Phone.appVersion}",
         "App ID: ${Phone.appId}",
         "Phone: ${Phone.deviceName}",
         "Location allowed: ${LocationService.authorized}, precise: ${!model.location.reducedAccuracy}",
         "GPS accuracy now: ${model.location.last?.let { "${it.accuracy.toInt()} m" } ?: "no fix"}",
-        "Road alerts: ${s.wazeOn}, on map: ${s.wazeOnMap}, no Google: ${s.noGoogle}",
+        "Waze reports: ${s.wazeOn}, on map: ${s.wazeOnMap}, no Google: ${s.noGoogle}",
         "Speed cameras: ${s.speedCameras}, plate cameras: ${s.plateCameras}, surveillance: ${s.surveillanceCameras}",
-        "Webcams: map ${s.showsWebcams}, route ${s.liveCamsOnRoute}",
         "Navigating: ${model.nav != null}",
         "Map picture included: ${map != null} (it can show where you are).",
         "No GPS position, searches, saved places or accounts are in this file.",
@@ -121,7 +120,7 @@ private suspend fun runDiagnostics(model: AppModel, includeMap: Boolean, progres
 
     return withContext(Dispatchers.IO) {
         val files = listOf("diagnostics.txt" to lines.joinToString("\n").encodeToByteArray()) + listOfNotNull(map?.let { "map.png" to it })
-        val path = cacheDir() + "/shared/ApexNav-diagnostics.zip"
+        val path = cacheDir() + "/shared/LancNav-diagnostics.zip"
         path.takeIf { Disk.write(it, DiagnosticZip.archive(files.map { (name, data) -> DiagnosticZip.Entry(name, data) })) }
     }
 }

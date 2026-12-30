@@ -34,7 +34,6 @@ import com.example.apexnav.core.KeyValue
 import com.example.apexnav.core.LatLng
 import com.example.apexnav.core.RoadCache
 import com.example.apexnav.core.WazeCameraStore
-import org.maplibre.compose.map.DefaultMapRuntime
 import com.example.apexnav.ui.*
 import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.camera.CameraPosition
@@ -61,15 +60,17 @@ object ApexNav {
         if (started) return
         started = true
         KeyValue.store = SavedValues
+        // Clear what earlier versions saved for the removed police risk feature.
+        PrefStore("settings").remove("policeRisk")
+        // The old "Ignore reports older than" setting; the limit is fixed at 2 hours now.
+        PrefStore("settings").remove("wazeMaxAge")
+        // The old "Map zoom while driving" setting; the zoom is fixed at Normal now.
+        PrefStore("settings").remove("mapZoom")
+        val oldPoliceFile = filesDir() + "/waze-police.json"
+        com.example.apexnav.core.Disk.delete(oldPoliceFile)
+        com.example.apexnav.core.Disk.delete("$oldPoliceFile.tmp")
         RoadCache.defaultFile = cacheDir() + "/roads.json"
         WazeCameraStore.defaultFile = cacheDir() + "/waze-cameras.json"
-        runCatching {
-            DefaultMapRuntime.configure {
-                // Offline maps live with the map's own store: kept where the phone won't clear it.
-                runCatching { keepMapStore(this, OfflineMaps.storePath) }
-            }
-        }
-        OfflineMaps.start(model.scope)
         Connectivity.start()
         LocationService.refreshPermission()
         Voice.warmUp()
@@ -184,7 +185,7 @@ fun ApexNavScreen(model: AppModel = ApexNav.model) {
                         // On its way out the trip may already be gone: then there's nothing left to draw.
                         Over.DRIVE -> model.nav?.let { NavigationOverlay(model, it) }
                         Over.ROUTE -> DirectionsOverlay(model)
-                        Over.MAP -> if (OfflineMaps.picking) OfflinePicker(model) else BrowseOverlay(model)
+                        Over.MAP -> BrowseOverlay(model)
                         Over.SAVED -> SavedPage(model)
                         Over.SETTINGS -> SettingsPage(model)
                     }
@@ -194,10 +195,6 @@ fun ApexNavScreen(model: AppModel = ApexNav.model) {
         val info = model.wazeInfo
         if (info != null && nav == null && model.tab == AppTab.MAP) {
             WazeInfoToast(model, info)
-        }
-        val cam = model.liveCam
-        if (cam != null && nav == null && model.tab == AppTab.MAP) {
-            LiveCamCard(model, cam)
         }
     }
 
@@ -213,7 +210,6 @@ fun ApexNavScreen(model: AppModel = ApexNav.model) {
     if (model.addingStop) StopPicker(model)
     if (model.pickingOrigin) StopPicker(model, origin = true)
     model.picking?.let { PlacePicker(model, it) }
-    model.streetView?.let { sv -> StreetViewScreen(sv) { model.streetView = null } }
     if (!s.welcomed || s.needsWazeChoice) {
         if (s.welcomed) WazeIntroScreen() else WelcomeScreen()
     }
@@ -253,7 +249,7 @@ fun ApexNavMapEffects(model: AppModel, apexNavMap: ApexNavMap) {
                 s.traffic, s.satellite, s.terrain, s.transitLines, s.speedCameras, s.plateCameras, s.wazeOnMap,
                 s.home, s.work, s.parking, s.saved, LocationService.authorized, model.tab,
                 s.welcomed, s.noGoogle, s.surveillanceCameras,
-                s.liveCams, LiveCamStore.version, model.cruise, model.routeReports, OfflineMaps.cameraVersion)
+                model.cruise, model.routeReports)
         }.collect { apexNavMap.render() }
     }
 }
@@ -314,16 +310,16 @@ fun ApexNavMapView(model: AppModel, apexNavMap: ApexNavMap, modifier: Modifier) 
 
 /**
  * Shown while the map starts, in the map's own land colour with a faint ApexNav, so the first
- * seconds look like the map loading rather than a black screen. (With a big offline download the
- * map engine needs a few seconds to open its store.) It fades away once the map has drawn.
+ * seconds look like the map loading rather than a black screen. It fades away once the map has drawn.
  */
 @Composable
 private fun MapCover(visible: Boolean) {
     val dark = LocalDark.current
     val styleMode = LocalMapStyle.current
     val coverColor = when (styleMode) {
+        MapStyleMode.GOOGLE -> Color(0xFF132234)
         MapStyleMode.DAY -> Color(0xFFF8F9FA)
-        MapStyleMode.DUSK -> Color(0xFF1E2433)
+        MapStyleMode.DUSK -> Color(0xFF0D192B)
         MapStyleMode.NIGHT -> Color(0xFF171C26)
     }
     AnimatedVisibility(visible, enter = EnterTransition.None, exit = fadeOut(tween(350))) {
