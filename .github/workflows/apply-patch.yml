@@ -23,7 +23,8 @@ jobs:
           raw = b''.join(raw.split())
           pathlib.Path('/tmp/push.patch').write_bytes(lzma.decompress(base64.b64decode(raw)))
           subprocess.run(['git', 'apply', '--index', '--unidiff-zero', '/tmp/push.patch'], check=True)
-          subprocess.run(['git', 'rm', '-q', '-f', '.github/workflows/apply-patch.yml', *[str(p) for p in parts]], check=True)
+          subprocess.run(['git', 'checkout', 'HEAD', '--', '.github/workflows/screenshots.yml'], check=True)
+          subprocess.run(['git', 'rm', '-q', '-f', *[str(p) for p in parts]], check=True)
           msg = """Add driving-only multi-route preview with style-aware map and dynamic colors
 
           Lock the route preview to driving routes, show selectable route cards with toll and highway info, draw all routes on the map, and match route colors to the active map style and Material You colors.
