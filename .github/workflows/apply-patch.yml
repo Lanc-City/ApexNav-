@@ -22,7 +22,7 @@ jobs:
           raw = b''.join(p.read_bytes() for p in parts)
           raw = b''.join(raw.split())
           pathlib.Path('/tmp/push.patch').write_bytes(lzma.decompress(base64.b64decode(raw)))
-          subprocess.run(['git', 'apply', '--index', '/tmp/push.patch'], check=True)
+          subprocess.run(['git', 'apply', '--index', '--unidiff-zero', '/tmp/push.patch'], check=True)
           subprocess.run(['git', 'rm', '-q', '-f', '.github/workflows/apply-patch.yml', *[str(p) for p in parts]], check=True)
           msg = """Add driving-only multi-route preview with style-aware map and dynamic colors
 
