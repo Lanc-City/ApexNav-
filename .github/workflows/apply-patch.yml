@@ -1,0 +1,33 @@
+name: Apply pending changes
+on:
+  push:
+    branches:
+      - freebuff/push-staging-415985
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply pending changes
+        run: |
+          python3 - <<'PY'
+          import base64, lzma, pathlib, subprocess
+          raw = b''.join(pathlib.Path(f'c{i}.b64').read_bytes() for i in range(1, 5))
+          raw = b''.join(raw.split())
+          pathlib.Path('/tmp/push.patch').write_bytes(lzma.decompress(base64.b64decode(raw)))
+          subprocess.run(['git', 'apply', '--index', '/tmp/push.patch'], check=True)
+          subprocess.run(['git', 'rm', '-q', '-f', '.github/workflows/apply-patch.yml', 'c1.b64', 'c2.b64', 'c3.b64', 'c4.b64'], check=True)
+          msg = """Add driving-only multi-route preview with style-aware map and dynamic colors
+
+          Lock the route preview to driving routes, show selectable route cards with toll and highway info, draw all routes on the map, and match route colors to the active map style and Material You colors.
+
+          🤖 Generated with Freebuff
+          Co-Authored-By: Freebuff <noreply@freebuff.com>
+          """
+          subprocess.run(['git', 'commit', '-F', '-'], input=msg, text=True, check=True)
+          subprocess.run(['git', 'push', 'origin', 'HEAD:refs/heads/freebuff/894805bdcbed0e5799fcac76'], check=True)
+          PY
