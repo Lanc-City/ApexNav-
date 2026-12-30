@@ -14,6 +14,8 @@ jobs:
           fetch-depth: 0
       - name: Apply pending changes
         run: |
+          git config user.name "Lanc-City"
+          git config user.email "gonmigule2@gmail.com"
           python3 - <<'PY'
           import base64, lzma, pathlib, subprocess
           parts = sorted(pathlib.Path('.').glob('c*.b64'))
